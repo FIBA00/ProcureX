@@ -9,6 +9,8 @@ import {
 	Res,
 	HttpCode,
 	Req,
+	UseGuards,
+	ForbiddenException,
 } from '@nestjs/common';
 import type { Response } from 'express';
 import type { Request } from 'express';
@@ -24,8 +26,10 @@ import {
 	setAuthCookie,
 	setRefreshCookie,
 } from './set-auth-cookie.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
 @Controller({ path: 'auth', version: '1' })
+@UseGuards(JwtAuthGuard)
 export class AuthController {
 	constructor(private readonly auth: AuthService) {}
 
@@ -103,12 +107,26 @@ export class AuthController {
 	updateProfile(
 		@Param('id') id: string,
 		@Body() updateAuthDto: UpdateAuthDto,
+		@CurrentUser() user: { userId: number; role: string },
 	) {
+		if (user.userId !== parseInt(id)) {
+			throw new ForbiddenException(
+				'You are not authorized to update this profile.',
+			);
+		}
 		return this.auth.updateProfile(id, updateAuthDto);
 	}
 
 	@Delete(':id')
-	deleteAccount(@Param('id') id: string) {
+	deleteAccount(
+		@Param('id') id: string,
+		@CurrentUser() user: { userId: number; role: string },
+	) {
+		if (user.userId !== parseInt(id)) {
+			throw new ForbiddenException(
+				'You are not authorized to delete this account.',
+			);
+		}
 		return this.auth.deleteAccount(id);
 	}
 }

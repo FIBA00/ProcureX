@@ -15,10 +15,13 @@ import { Module } from '@nestjs/common';
 					endpoint: config.getOrThrow<string>('s3.endpoint'),
 					region: config.getOrThrow<string>('s3.region'),
 					credentials: {
-						accessKeyId: config.getOrThrow<string>('s3.accessKeyId'),
-						secretAccessKey: config.getOrThrow<string>('s3.secretAccessKey'),
+						accessKeyId:
+							config.getOrThrow<string>('s3.accessKeyId'),
+						secretAccessKey:
+							config.getOrThrow<string>('s3.secretAccessKey'),
 					},
-					forcePathStyle: config.getOrThrow<boolean>('s3.forcePathStyle'),
+					forcePathStyle:
+						config.getOrThrow<boolean>('s3.forcePathStyle'),
 				}),
 		},
 		StorageService,

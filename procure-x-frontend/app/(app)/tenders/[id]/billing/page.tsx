@@ -109,12 +109,15 @@ export default function TenderBillingPage({
 												Invoice {invoice.invoiceId}
 											</p>
 											<p className="mt-1 text-sm text-muted-foreground">
-												Paid at {formatDate(invoice.paidAt)}
+												Paid at{" "}
+												{formatDate(invoice.paidAt)}
 											</p>
 										</div>
 										<div className="text-right">
 											<p className="font-semibold">
-												{formatAmount(invoice.invoiceAmount)}
+												{formatAmount(
+													invoice.invoiceAmount,
+												)}
 											</p>
 											<p className="mt-1 text-sm text-muted-foreground">
 												{invoice.invoiceStatus ??

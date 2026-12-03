@@ -13,19 +13,28 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 
 	beforeEach(() => {
 		mockBillingClient = {
-			send: vi.fn().mockReturnValue(
-				of({ isApproved: true, escrowReference: 'ESCROW-999' }),
-			),
+			send: vi
+				.fn()
+				.mockReturnValue(
+					of({ isApproved: true, escrowReference: 'ESCROW-999' }),
+				),
 		};
 		mockEntityManager = {
 			findOne: vi.fn(),
-			save: vi.fn().mockImplementation((_, entity) => Promise.resolve(entity)),
+			save: vi
+				.fn()
+				.mockImplementation((_, entity) => Promise.resolve(entity)),
 			create: vi
 				.fn()
-				.mockImplementation((_, data) => ({ id: 'outbox-uuid', ...data })),
+				.mockImplementation((_, data) => ({
+					id: 'outbox-uuid',
+					...data,
+				})),
 		};
 		mockDataSource = {
-			transaction: vi.fn().mockImplementation((cb) => cb(mockEntityManager)),
+			transaction: vi
+				.fn()
+				.mockImplementation((cb) => cb(mockEntityManager)),
 		};
 		handler = new PublishTenderHandler(mockDataSource, mockBillingClient);
 	});
@@ -38,7 +47,9 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		});
 		const command = new PublisherTenderCommand('tender-1', 'officer-1');
 
-		await expect(handler.execute(command)).rejects.toThrow(BadRequestException);
+		await expect(handler.execute(command)).rejects.toThrow(
+			BadRequestException,
+		);
 	});
 
 	it('should reject publishing if the closing deadline is in the past', async () => {
@@ -49,7 +60,9 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		});
 		const command = new PublisherTenderCommand('tender-1', 'officer-1');
 
-		await expect(handler.execute(command)).rejects.toThrow(BadRequestException);
+		await expect(handler.execute(command)).rejects.toThrow(
+			BadRequestException,
+		);
 	});
 
 	it('should verify escrow via TCP RPC and commit status with outbox event', async () => {

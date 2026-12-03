@@ -40,7 +40,10 @@ export default function BidsPage() {
 						</p>
 					)}
 					{isError && (
-						<p role="alert" className="p-5 text-sm text-destructive">
+						<p
+							role="alert"
+							className="p-5 text-sm text-destructive"
+						>
 							Could not load bids.
 						</p>
 					)}

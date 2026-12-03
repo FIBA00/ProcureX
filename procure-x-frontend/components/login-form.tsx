@@ -76,7 +76,11 @@ export default function LoginForm() {
 				</p>
 			</div>
 
-			<form onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-4">
+			<form
+				onSubmit={handleSubmit(onSubmit)}
+				noValidate
+				className="space-y-4"
+			>
 				<Controller
 					control={control}
 					name="email"
@@ -100,7 +104,9 @@ export default function LoginForm() {
 					name="password"
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
-							<FieldLabel htmlFor={field.name}>Password</FieldLabel>
+							<FieldLabel htmlFor={field.name}>
+								Password
+							</FieldLabel>
 							<div className="relative">
 								<Input
 									id={field.name}
@@ -121,10 +127,14 @@ export default function LoginForm() {
 									)}
 									<button
 										type="button"
-										onClick={() => setShowPassword(!showPassword)}
+										onClick={() =>
+											setShowPassword(!showPassword)
+										}
 										className="text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
 										aria-label={
-											showPassword ? "Hide password" : "Show password"
+											showPassword
+												? "Hide password"
+												: "Show password"
 										}
 									>
 										{showPassword ? (
@@ -140,7 +150,11 @@ export default function LoginForm() {
 					)}
 				/>
 
-				<Button type="submit" disabled={isSubmitting} className="w-full mt-2 hover:scale-105 transition-transform hover:font-2xl">
+				<Button
+					type="submit"
+					disabled={isSubmitting}
+					className="w-full mt-2 hover:scale-105 transition-transform hover:font-2xl"
+				>
 					{isSubmitting ? "Logging in..." : "Login"}
 				</Button>
 
@@ -148,7 +162,10 @@ export default function LoginForm() {
 					<span>Don&apos;t have an account?</span>
 					<Link
 						href="/signup"
-						className={buttonVariants({ variant: "outline", size: "sm" })}
+						className={buttonVariants({
+							variant: "outline",
+							size: "sm",
+						})}
 					>
 						Register
 					</Link>

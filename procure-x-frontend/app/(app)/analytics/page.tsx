@@ -51,12 +51,20 @@ export default function AnalyticsPage() {
 							</div>
 							<div className="flex gap-6 text-sm">
 								<div>
-									<p className="text-muted-foreground">Bids</p>
-									<p className="font-medium">{tender.totalBids}</p>
+									<p className="text-muted-foreground">
+										Bids
+									</p>
+									<p className="font-medium">
+										{tender.totalBids}
+									</p>
 								</div>
 								<div>
-									<p className="text-muted-foreground">Budget</p>
-									<p className="font-medium">{tender.estimatedBudget}</p>
+									<p className="text-muted-foreground">
+										Budget
+									</p>
+									<p className="font-medium">
+										{tender.estimatedBudget}
+									</p>
 								</div>
 							</div>
 						</li>

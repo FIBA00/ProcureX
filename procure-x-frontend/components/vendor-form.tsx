@@ -57,14 +57,16 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					? {
 							vendorType: values.vendorType,
 							fullName: values.fullName,
-							taxIdentificationNumber: values.taxIdentificationNumber,
+							taxIdentificationNumber:
+								values.taxIdentificationNumber,
 							email: values.email,
 							phoneNumber: values.phoneNumber,
 						}
 					: {
 							vendorType: values.vendorType,
 							legalCompanyName: values.legalCompanyName,
-							taxIdentificationNumber: values.taxIdentificationNumber,
+							taxIdentificationNumber:
+								values.taxIdentificationNumber,
 							email: values.email,
 							phoneNumber: values.phoneNumber,
 						};
@@ -111,7 +113,9 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 										}}
 										className="size-4 accent-primary"
 									/>
-									<span className="text-sm font-medium">Individual</span>
+									<span className="text-sm font-medium">
+										Individual
+									</span>
 								</label>
 								<label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50">
 									<input
@@ -125,7 +129,9 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 										}}
 										className="size-4 accent-primary"
 									/>
-									<span className="text-sm font-medium">Company</span>
+									<span className="text-sm font-medium">
+										Company
+									</span>
 								</label>
 							</div>
 							<FieldError>{fieldState.error?.message}</FieldError>
@@ -146,9 +152,13 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 									{...field}
 									id="legalCompanyName"
 									aria-invalid={fieldState.invalid}
-									aria-errormessage={fieldState.error?.message}
+									aria-errormessage={
+										fieldState.error?.message
+									}
 								/>
-								<FieldError>{fieldState.error?.message}</FieldError>
+								<FieldError>
+									{fieldState.error?.message}
+								</FieldError>
 							</Field>
 						)}
 					/>
@@ -158,14 +168,20 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 						name="fullName"
 						render={({ field, fieldState }) => (
 							<Field data-invalid={fieldState.invalid}>
-								<FieldLabel htmlFor="fullName">Full Name</FieldLabel>
+								<FieldLabel htmlFor="fullName">
+									Full Name
+								</FieldLabel>
 								<Input
 									{...field}
 									id="fullName"
 									aria-invalid={fieldState.invalid}
-									aria-errormessage={fieldState.error?.message}
+									aria-errormessage={
+										fieldState.error?.message
+									}
 								/>
-								<FieldError>{fieldState.error?.message}</FieldError>
+								<FieldError>
+									{fieldState.error?.message}
+								</FieldError>
 							</Field>
 						)}
 					/>
@@ -232,7 +248,6 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					)}
 				/>
 
-			
 				<div className="flex items-center justify-end gap-3 pt-2">
 					{onCancel && (
 						<Button
@@ -243,10 +258,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 							Cancel
 						</Button>
 					)}
-					<Button
-						type="submit"
-						disabled={isSubmitting}
-					>
+					<Button type="submit" disabled={isSubmitting}>
 						{isSubmitting ? "Submitting..." : "Submit Vendor"}
 					</Button>
 				</div>

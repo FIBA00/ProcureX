@@ -20,7 +20,11 @@ export function AuthBootstrap({ children }: { children: React.ReactNode }) {
 	}, [hydrated, pathname, router, user]);
 
 	if (!hydrated || isLoading || !user) {
-		return <p className="p-8 text-sm text-muted-foreground">Checking your session...</p>;
+		return (
+			<p className="p-8 text-sm text-muted-foreground">
+				Checking your session...
+			</p>
+		);
 	}
 
 	return children;

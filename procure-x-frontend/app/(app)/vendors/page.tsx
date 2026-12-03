@@ -40,7 +40,10 @@ export default function VendorsPage() {
 						</p>
 					)}
 					{isError && (
-						<p role="alert" className="p-5 text-sm text-destructive">
+						<p
+							role="alert"
+							className="p-5 text-sm text-destructive"
+						>
 							Could not load vendors.
 						</p>
 					)}
@@ -58,7 +61,8 @@ export default function VendorsPage() {
 									className="rounded-lg border bg-background px-4 py-3"
 								>
 									<p className="truncate font-medium">
-										{vendor.legalCompanyName ?? vendor.fullName}
+										{vendor.legalCompanyName ??
+											vendor.fullName}
 									</p>
 									<div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
 										<span>{vendor.email}</span>

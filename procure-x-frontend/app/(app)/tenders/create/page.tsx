@@ -91,7 +91,8 @@ export default function CreateTenderPage() {
 					<div>
 						<h2 className="font-semibold">Requisition details</h2>
 						<p className="mt-1 text-sm text-muted-foreground">
-							Provide the solicitation details for the initial draft.
+							Provide the solicitation details for the initial
+							draft.
 						</p>
 					</div>
 
@@ -100,7 +101,9 @@ export default function CreateTenderPage() {
 							data-invalid={Boolean(errors.title)}
 							className="sm:col-span-2"
 						>
-							<FieldLabel htmlFor="title">Solicitation title</FieldLabel>
+							<FieldLabel htmlFor="title">
+								Solicitation title
+							</FieldLabel>
 							<Input
 								id="title"
 								placeholder="e.g. Supply of office equipment"
@@ -175,10 +178,13 @@ export default function CreateTenderPage() {
 
 					<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-5">
 						<p className="text-sm text-muted-foreground">
-							This creates a private draft; it does not publish to vendors.
+							This creates a private draft; it does not publish to
+							vendors.
 						</p>
 						<Button type="submit" disabled={isSubmitting}>
-							{isSubmitting ? "Creating draft..." : "Create draft"}
+							{isSubmitting
+								? "Creating draft..."
+								: "Create draft"}
 						</Button>
 					</div>
 				</form>
@@ -192,9 +198,9 @@ export default function CreateTenderPage() {
 							Internal until you publish
 						</h2>
 						<p className="mt-2 text-sm leading-6 text-muted-foreground">
-							Creating this requisition saves a tender in DRAFT. Suppliers
-							cannot see or bid on it until a procurement officer
-							publishes it.
+							Creating this requisition saves a tender in DRAFT.
+							Suppliers cannot see or bid on it until a
+							procurement officer publishes it.
 						</p>
 					</div>
 
@@ -204,8 +210,12 @@ export default function CreateTenderPage() {
 								1
 							</span>
 							<div>
-								<p className="font-medium">Create requisition</p>
-								<p className="text-muted-foreground">Current step</p>
+								<p className="font-medium">
+									Create requisition
+								</p>
+								<p className="text-muted-foreground">
+									Current step
+								</p>
 							</div>
 						</li>
 						<li className="flex gap-3 text-muted-foreground">
@@ -213,7 +223,9 @@ export default function CreateTenderPage() {
 								2
 							</span>
 							<div>
-								<p className="font-medium">Review and publish</p>
+								<p className="font-medium">
+									Review and publish
+								</p>
 								<p>Make the tender visible to suppliers</p>
 							</div>
 						</li>

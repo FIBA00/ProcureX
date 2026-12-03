@@ -12,7 +12,6 @@ export type VendorSubmissionResponse = {
 };
 
 export enum VendorType {
-	INDIVIDUAL = 'INDIVIDUAL',
-	COMPANY = 'COMPANY',
+	INDIVIDUAL = "INDIVIDUAL",
+	COMPANY = "COMPANY",
 }
-

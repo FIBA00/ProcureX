@@ -26,7 +26,11 @@ import {
 
 const navigation = [
 	{ title: "Dashboard", url: "/dashboard", icon: <LayoutDashboard /> },
-	{ title: "New requisition", url: "/tenders/create", icon: <ClipboardList /> },
+	{
+		title: "New requisition",
+		url: "/tenders/create",
+		icon: <ClipboardList />,
+	},
 	{ title: "Tenders", url: "/tenders", icon: <ShoppingBasket /> },
 	{ title: "Bids", url: "/bids", icon: <FileText /> },
 	{ title: "Vendors", url: "/vendors", icon: <Building2 /> },
@@ -57,9 +61,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 			<SidebarContent>
 				<NavMain items={navigation} />
 			</SidebarContent>
-			<SidebarFooter>
-				{user && <NavUser user={user} />}
-			</SidebarFooter>
+			<SidebarFooter>{user && <NavUser user={user} />}</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
 	);

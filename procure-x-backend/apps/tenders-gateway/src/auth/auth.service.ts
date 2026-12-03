@@ -41,9 +41,9 @@ export class AuthService {
 				secret:
 					this.config.get<string>('REFRESH_TOKEN_SECRET') ??
 					this.config.getOrThrow<string>('JWT_SECRET'),
-				expiresIn:
-					(this.config.get<string>('REFRESH_TOKEN_EXPIRES_IN') ??
-						'7d') as StringValue,
+				expiresIn: (this.config.get<string>(
+					'REFRESH_TOKEN_EXPIRES_IN',
+				) ?? '7d') as StringValue,
 			},
 		);
 
@@ -171,7 +171,10 @@ export class AuthService {
 			});
 		}
 
-		const matches = await bcrypt.compare(refreshToken, user.refreshTokenHash);
+		const matches = await bcrypt.compare(
+			refreshToken,
+			user.refreshTokenHash,
+		);
 		if (!matches) {
 			throw new UnauthorizedException({
 				code: 'INVALID_REFRESH_TOKEN',
@@ -189,11 +192,14 @@ export class AuthService {
 	async logout(refreshToken: string | undefined) {
 		if (refreshToken) {
 			try {
-				const payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
-					secret:
-						this.config.get<string>('REFRESH_TOKEN_SECRET') ??
-						this.config.getOrThrow<string>('JWT_SECRET'),
-				});
+				const payload = await this.jwt.verifyAsync<JwtPayload>(
+					refreshToken,
+					{
+						secret:
+							this.config.get<string>('REFRESH_TOKEN_SECRET') ??
+							this.config.getOrThrow<string>('JWT_SECRET'),
+					},
+				);
 				await this.users.update(payload.sub, {
 					refreshTokenHash: null,
 					refreshTokenExpiresAt: null,

@@ -21,7 +21,10 @@ const ACCEPTED_FILE_TYPES = new Set([
 ]);
 
 async function createSha256(file: File) {
-	const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+	const digest = await crypto.subtle.digest(
+		"SHA-256",
+		await file.arrayBuffer(),
+	);
 	return Array.from(new Uint8Array(digest), (byte) =>
 		byte.toString(16).padStart(2, "0"),
 	).join("");
@@ -117,7 +120,10 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 			aria-busy={isUploading}
 		>
 			<div className="space-y-2">
-				<label htmlFor="technical-proposal" className="text-sm font-medium">
+				<label
+					htmlFor="technical-proposal"
+					className="text-sm font-medium"
+				>
 					Technical proposal
 				</label>
 				<Input
@@ -141,7 +147,10 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 			</div>
 
 			<div className="space-y-2">
-				<label htmlFor="encrypted-financial" className="text-sm font-medium">
+				<label
+					htmlFor="encrypted-financial"
+					className="text-sm font-medium"
+				>
 					Encrypted financial payload
 				</label>
 				<textarea
@@ -157,8 +166,8 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 					required
 				/>
 				<p className="text-xs text-muted-foreground">
-					Enter ciphertext created by your approved encryption tool. Do
-					not enter plaintext financial details; this page does not
+					Enter ciphertext created by your approved encryption tool.
+					Do not enter plaintext financial details; this page does not
 					encrypt them.
 				</p>
 			</div>

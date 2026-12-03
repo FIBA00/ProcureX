@@ -21,11 +21,7 @@ import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
 import { useLogoutMutation } from "@/store/features/auth/auth-api";
 import type { CurrentUser } from "@/types/auth";
 
-export function NavUser({
-	user,
-}: {
-	user: CurrentUser;
-}) {
+export function NavUser({ user }: { user: CurrentUser }) {
 	const router = useRouter();
 	const { isMobile } = useSidebar();
 	const [logout] = useLogoutMutation();
@@ -37,7 +33,9 @@ export function NavUser({
 			await logout().unwrap();
 			toast.success("Logged out successfully");
 		} catch {
-			toast.error("Could not complete server logout. Your local session was cleared.");
+			toast.error(
+				"Could not complete server logout. Your local session was cleared.",
+			);
 		} finally {
 			router.replace("/login");
 			router.refresh();
@@ -78,7 +76,10 @@ export function NavUser({
 							Account
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem variant="destructive" onClick={handleLogout}>
+						<DropdownMenuItem
+							variant="destructive"
+							onClick={handleLogout}
+						>
 							<LogOut />
 							Log out
 						</DropdownMenuItem>

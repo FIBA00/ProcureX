@@ -86,7 +86,9 @@ export default function RegisterForm() {
 					name="legalName"
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
-							<FieldLabel htmlFor="legalName">Legal Name</FieldLabel>
+							<FieldLabel htmlFor="legalName">
+								Legal Name
+							</FieldLabel>
 							<Input
 								{...field}
 								id="legalName"

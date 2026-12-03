@@ -4,9 +4,7 @@ export class CreateInvoicesTable1796250000000 implements MigrationInterface {
 	name = 'CreateInvoicesTable1796250000000';
 
 	public async up(queryRunner: QueryRunner): Promise<void> {
-		await queryRunner.query(
-			'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";',
-		);
+		await queryRunner.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp";');
 		await queryRunner.query(`
 			CREATE TABLE "invoices" (
 				"id" uuid NOT NULL DEFAULT uuid_generate_v4(),

@@ -55,10 +55,7 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 
 	return (
 		<div className="mx-auto w-full max-w-2xl text-card-foreground">
-			<form
-				onSubmit={handleSubmit(onSubmit)}
-				className="space-y-4"
-			>
+			<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
 				{/* Tender Reference Number */}
 				<div>
 					<label className="mb-2 block text-sm font-semibold text-card-foreground">
@@ -125,10 +122,7 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 							Cancel
 						</Button>
 					)}
-					<Button
-						type="submit"
-						disabled={isSubmitting}
-					>
+					<Button type="submit" disabled={isSubmitting}>
 						{isSubmitting ? "Submitting..." : "Submit Bid"}
 					</Button>
 				</div>

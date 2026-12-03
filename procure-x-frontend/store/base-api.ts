@@ -18,7 +18,9 @@ const rawBaseQuery = fetchBaseQuery({
 	prepareHeaders: (headers, { getState }) => {
 		const stateToken = (getState() as RootState).auth?.token;
 		const localToken =
-			typeof window !== "undefined" ? localStorage.getItem("token") : null;
+			typeof window !== "undefined"
+				? localStorage.getItem("token")
+				: null;
 		const token = stateToken ?? localToken;
 		if (token) {
 			headers.set("Authorization", `Bearer ${token}`);
@@ -59,6 +61,16 @@ const baseQueryWithAuth: BaseQueryFn<
 export const api = createApi({
 	reducerPath: "api",
 	baseQuery: baseQueryWithAuth,
-	tagTypes: ["Bid", "Bids", "Vendor", "Me", "Product", "Order", "Tenders", "Analytics", "Billing"],
+	tagTypes: [
+		"Bid",
+		"Bids",
+		"Vendor",
+		"Me",
+		"Product",
+		"Order",
+		"Tenders",
+		"Analytics",
+		"Billing",
+	],
 	endpoints: () => ({}),
 });

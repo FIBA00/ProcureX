@@ -28,7 +28,10 @@ export default function BidsPage() {
 
 	if (!user) {
 		return (
-			<p role="alert" className="rounded-xl border bg-card p-5 text-sm text-destructive">
+			<p
+				role="alert"
+				className="rounded-xl border bg-card p-5 text-sm text-destructive"
+			>
 				Your session could not be verified. Please sign in again.
 			</p>
 		);
@@ -45,9 +48,9 @@ export default function BidsPage() {
 						Officer access required
 					</h1>
 					<p className="mt-2 text-sm leading-6 text-muted-foreground">
-						The bids overview is available to procurement officers and
-						administrators. You can review or submit your own proposal
-						from the bids page.
+						The bids overview is available to procurement officers
+						and administrators. You can review or submit your own
+						proposal from the bids page.
 					</p>
 				</div>
 				<Link
@@ -106,11 +109,15 @@ export default function BidsPage() {
 									<th className="px-5 py-3 font-medium">
 										Tender reference
 									</th>
-									<th className="px-5 py-3 font-medium">Title</th>
+									<th className="px-5 py-3 font-medium">
+										Title
+									</th>
 									<th className="px-5 py-3 text-right font-medium">
 										Bids received
 									</th>
-									<th className="px-5 py-3 font-medium">Status</th>
+									<th className="px-5 py-3 font-medium">
+										Status
+									</th>
 								</tr>
 							</thead>
 							<tbody className="divide-y">

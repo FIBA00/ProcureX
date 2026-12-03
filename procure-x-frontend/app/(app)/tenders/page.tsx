@@ -54,10 +54,7 @@ export default function TendersPage() {
 						Review tender status, deadlines, and bid activity.
 					</p>
 				</div>
-				<Link
-					href="/tenders/create"
-					className={buttonVariants()}
-				>
+				<Link href="/tenders/create" className={buttonVariants()}>
 					New requisition
 				</Link>
 				<Link
@@ -130,17 +127,23 @@ export default function TendersPage() {
 												Estimated budget
 											</p>
 											<p className="mt-1 font-medium">
-												{formatBudget(tender.estimatedBudget)}
+												{formatBudget(
+													tender.estimatedBudget,
+												)}
 											</p>
 										</div>
 										<div>
-											<p className="text-muted-foreground">Closes</p>
+											<p className="text-muted-foreground">
+												Closes
+											</p>
 											<p className="mt-1 font-medium">
 												{formatDate(tender.closingAt)}
 											</p>
 										</div>
 										<div>
-											<p className="text-muted-foreground">Bids</p>
+											<p className="text-muted-foreground">
+												Bids
+											</p>
 											<p className="mt-1 font-medium">
 												{tender.totalBids}
 											</p>
@@ -174,7 +177,9 @@ export default function TendersPage() {
 												})}
 												disabled={isPublishing}
 												onClick={() =>
-													handlePublish(tender.tenderId)
+													handlePublish(
+														tender.tenderId,
+													)
 												}
 											>
 												{isPublishing

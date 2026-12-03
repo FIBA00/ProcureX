@@ -1,5 +1,9 @@
 import { api } from "@/store/base-api";
-import { logout, setCredentials, setUser } from "@/store/features/auth/auth-slice";
+import {
+	logout,
+	setCredentials,
+	setUser,
+} from "@/store/features/auth/auth-slice";
 import type { LoginResponse, MeResponse } from "@/types/auth";
 import { RegisterValues, type LoginValues } from "@/schemas/auth.schema";
 import type { AppDispatch } from "@/store/store";

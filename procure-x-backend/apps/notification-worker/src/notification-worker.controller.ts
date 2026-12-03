@@ -3,7 +3,6 @@ import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
 
 import { NotificationWorkerService } from './notification-worker.service.js';
 
-
 @Controller()
 export class NotificationWorkerController {
 	private readonly logger = new Logger(NotificationWorkerController.name);

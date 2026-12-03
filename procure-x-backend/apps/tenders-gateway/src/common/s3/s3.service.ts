@@ -47,8 +47,7 @@ export class S3Service {
 		contentType: string,
 	): Promise<PresignedUrlResult> {
 		const sanitizedFilename = filename.replace(/[^a-zA-Z0-9_.-]/g, '_');
-		const fileKey =
-			`tenders/${tenderId}/${randomUUID()}_${sanitizedFilename}`;
+		const fileKey = `tenders/${tenderId}/${randomUUID()}_${sanitizedFilename}`;
 		const expiresInSeconds = 900; // 15 minutes
 		const command = new PutObjectCommand({
 			Bucket: this.bucketName,

@@ -1,4 +1,12 @@
-export type UserRole = "VENDOR" | "PROCUREMENT_OFFICER" | "BIDDER" | "ADMIN" | "vendor" | "admin" | "customer" | "procurement_officer";
+export type UserRole =
+	| "VENDOR"
+	| "PROCUREMENT_OFFICER"
+	| "BIDDER"
+	| "ADMIN"
+	| "vendor"
+	| "admin"
+	| "customer"
+	| "procurement_officer";
 
 export interface CurrentUser {
 	userId: string;
@@ -9,7 +17,10 @@ export interface CurrentUser {
 
 export interface LoginResponse {
 	accessToken?: string;
-	user: Pick<CurrentUser, "userId" | "role"> & { vendorId?: string | null; email?: string };
+	user: Pick<CurrentUser, "userId" | "role"> & {
+		vendorId?: string | null;
+		email?: string;
+	};
 }
 
 /** Complete user information returned by the current-user endpoint. */

@@ -5,4 +5,3 @@ export type BidSubmissionResponse = {
 	bidAmount: number;
 	submittedAt: string;
 };
-
