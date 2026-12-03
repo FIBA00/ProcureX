@@ -5,6 +5,7 @@ import {
 	HttpCode,
 	HttpStatus,
 	Param,
+	ParseUUIDPipe,
 	Post,
 	Query,
 	UseGuards,
@@ -24,6 +25,7 @@ import {
 } from './tenders/commands/impl/tender.commands.js';
 import { CreateTenderDto } from './tenders/dto/create-tender.dto.js';
 import { GetPresignedUrlDto } from './tenders/dto/get-presigned-url.dto.js';
+import { SealBidDto } from './tenders/dto/seal-bid.dto.js';
 import { GetTenderAnalyticsQuery } from './tenders/queries/impl/get-tender-analytics.query.js';
 import { GetTenderBillingQuery } from './tenders/queries/impl/get-tender-billing.query.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
@@ -61,7 +63,7 @@ export class TendersGatewayController {
 
 	@Post(':id/documents/presigned-url')
 	async getPresignedUploadUrl(
-		@Param('id') tenderId: string,
+		@Param('id', ParseUUIDPipe) tenderId: string,
 		@Body() dto: GetPresignedUrlDto,
 	) {
 		return this.s3Service.generatePresigendUploadUrl(
@@ -77,7 +79,7 @@ export class TendersGatewayController {
 	@Roles(UserRole.ProcurementOfficer, UserRole.Admin)
 	@HttpCode(HttpStatus.OK)
 	async publishTender(
-		@Param('id') id: string,
+		@Param('id', ParseUUIDPipe) id: string,
 		@CurrentUser() user: JwtPayload,
 	) {
 		return this.commandBus.execute(
@@ -91,13 +93,8 @@ export class TendersGatewayController {
 	@Roles(UserRole.Supplier, UserRole.ProcurementOfficer)
 	@HttpCode(HttpStatus.CREATED)
 	async sealBid(
-		@Param('id') tenderId: string,
-		@Body()
-		body: {
-			s3Key: string;
-			checksum: string;
-			encryptedFinancial: string;
-		},
+		@Param('id', ParseUUIDPipe) tenderId: string,
+		@Body() body: SealBidDto,
 		@CurrentUser() user: JwtPayload,
 	) {
 		return this.commandBus.execute(
@@ -121,7 +118,7 @@ export class TendersGatewayController {
 
 	// 5. FDW Query: Cross-database join with billing_db
 	@Get(':id/billing')
-	async getTenderBilling(@Param('id') tenderId: string) {
+	async getTenderBilling(@Param('id', ParseUUIDPipe) tenderId: string) {
 		return this.queryBus.execute(new GetTenderBillingQuery(tenderId));
 	}
 

@@ -29,6 +29,8 @@ import { GetTenderAnalyticsHandler } from './tenders/queries/handlers/get-tender
 import { GetTenderBillingHandler } from './tenders/queries/handlers/get-tender-billing.handler.js';
 import { ViewRefresherService } from './tenders/tasks/view-refresher.task.js';
 import { AuthModule } from './auth/auth.module.js';
+import { NotificationsController } from './notifications/notifications.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
 
 @Module({
 	imports: [
@@ -65,12 +67,18 @@ import { AuthModule } from './auth/auth.module.js';
 				options: {
 					url: [process.env.RABBITMQ_URL ?? 'amqp://localhost:5672'],
 					queue: process.env.RABBITMQ_QUEUE ?? 'notification_queue',
-					queueOptions: { durable: true },
+					queueOptions: {
+						durable: true,
+						arguments: {
+							'x-dead-letter-exchange': 'tenders_dlx',
+							'x-dead-letter-routing-key': 'tenders_dlq',
+						},
+					},
 				},
 			},
 		]),
 	],
-	controllers: [TendersGatewayController],
+	controllers: [TendersGatewayController, NotificationsController],
 	providers: [
 		CreateTenderHandler,
 		SealBidHandler,
@@ -80,6 +88,7 @@ import { AuthModule } from './auth/auth.module.js';
 		OutboxRelayService,
 		ViewRefresherService,
 		TendersGatewayService,
+		NotificationsService,
 	],
 	exports: [TendersGatewayService],
 })

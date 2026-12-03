@@ -5,6 +5,13 @@
 
 @baseUrl = http://localhost:8000/api/v1
 
+# Core demo order: 1.1 once, then 1.2 -> 1.3 -> 2.1 -> 3.1 -> 3.2 -> 3.3.
+# Send each request and wait for its response before continuing; response
+# variables resolve only after the named request succeeds. Skip 1.4-1.6 for demo.
+# For each new demo run, create a fresh tender; do not reuse an already-published one.
+# Demo-only shortcut: the officer token is used as the bidder because supplier
+# onboarding is not implemented. Do not treat this role setup as production-ready.
+
 ### 0. Healthcheck / Gateway Root
 GET {{baseUrl}}/tenders
 Accept: application/json
@@ -14,6 +21,7 @@ Accept: application/json
 ### ==============================================================================
 
 ### 1.1 Sign up a new officer — role is always server-set, never client-supplied
+# Run once only; skip this request on later demo runs.
 # @name signup
 POST {{baseUrl}}/auth/signup
 Content-Type: application/json
@@ -71,42 +79,47 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 # Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### ==============================================================================
-### SECTION 2: AWS S3 DIRECT-TO-VAULT (PRE-SIGNED URL)
+### SECTION 2: TENDER LIFECYCLE & CQRS WRITE STACK
 ### ==============================================================================
 
-### 2.1 Request pre-signed S3 upload URL
-# @name getPresignedUrl
-POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/documents/presigned-url
-Content-Type: application/json
-Authorization: Bearer {{login.response.body.$.accessToken}}
-
-{ "filename": "technical_architecture_proposal.pdf", "contentType": "application/pdf", "filesize": 14500000 }
-
-### 2.2 Upload file directly to S3/MinIO
-PUT {{getPresignedUrl.response.body.$.uploadUrl}}
-Content-Type: application/pdf
-
-< ./sample_proposal.pdf
-
-### ==============================================================================
-### SECTION 3: TENDER LIFECYCLE & CQRS WRITE STACK
-### ==============================================================================
-
-### 3.1 Publish Tender (DRAFT -> PUBLISHED)
+### 2.1 Publish Tender (DRAFT -> PUBLISHED)
+# Run only after 1.2 login and 1.3 createTender have succeeded.
+# Run once only. A successful publish changes the state; retries return HTTP 409.
+# @name publishTender
 POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/publish
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {}
 
-### 3.2 Seal Bid — officer-permitted for now; supplier auth lands later
+### ==============================================================================
+### SECTION 3: BID SUBMISSION (PRESIGNED S3 UPLOAD + SEAL)
+### ==============================================================================
+
+### 3.1 Request pre-signed S3 upload URL
+# Run after publishTender has succeeded.
+# @name getPresignedUrl
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/documents/presigned-url
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{ "filename": "technical_architecture_proposal.pdf", "contentType": "application/pdf", "filesize": 1577 }
+
+### 3.2 Upload file directly to S3/MinIO (expect HTTP 200 before sealing)
+PUT {{getPresignedUrl.response.body.$.uploadUrl}}
+Content-Type: application/pdf
+
+< ./sample_proposal.pdf
+
+### 3.3 Seal Bid — officer-permitted for demo; supplier auth is not implemented
+# @name sealBid
 POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/bids/seal
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
   "s3Key": "{{getPresignedUrl.response.body.$.fileKey}}",
-  "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "checksum": "1886ae42609e8a2827c23c2b73c117f42afe2eafbf0418170271744bb57361f6",
   "encryptedFinancial": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0KqwETdFJabe+cqJODTVvaOxDeJBvsqnoc0wtPnWDNgEQg=="
 }
 

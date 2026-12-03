@@ -1,27 +1,32 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import { RmqContext } from '@nestjs/microservices';
+import { describe, expect, it, vi } from 'vitest';
 
 import { NotificationWorkerController } from './notification-worker.controller.js';
-import { NotificationWorkerService } from './notification-worker.service.js';
 
 describe('NotificationWorkerController', () => {
-	let notificationWorkerController: NotificationWorkerController;
+	it('acknowledges bid.sealed after processing the receipt', async () => {
+		const channel = {
+			ack: vi.fn(),
+			nack: vi.fn(),
+		};
+		const message = {};
+		const context = {
+			getChannelRef: () => channel,
+			getMessage: () => message,
+		} as RmqContext;
+		const controller = new NotificationWorkerController();
 
-	beforeEach(async () => {
-		const app: TestingModule = await Test.createTestingModule({
-			controllers: [NotificationWorkerController],
-			providers: [NotificationWorkerService],
-		}).compile();
-
-		notificationWorkerController = app.get<NotificationWorkerController>(
-			NotificationWorkerController,
+		await controller.handleBidSealed(
+			{
+				bidId: 'bid-123',
+				tenderId: 'tender-123',
+				supplierId: 'supplier-123',
+				submissionHash: 'receipt-hash',
+			},
+			context,
 		);
-	});
 
-	describe('root', () => {
-		it('should return "Hello World!"', () => {
-			expect(notificationWorkerController.getHello()).toBe(
-				'Hello World!',
-			);
-		});
+		expect(channel.ack).toHaveBeenCalledWith(message);
+		expect(channel.nack).not.toHaveBeenCalled();
 	});
 });

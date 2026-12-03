@@ -4,12 +4,14 @@ import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AppHeader } from "@/components/app-header";
+import { NotificationListener } from "@/components/notifications/notification-listener";
 
 export default function AppLayout({ children }: { children: ReactNode }) {
 	return (
 		// NOTE: uncomment when testing is done
 		// <AuthBootstrap>
 		<TooltipProvider>
+			<NotificationListener />
 			<SidebarProvider>
 				<AppSidebar />
 

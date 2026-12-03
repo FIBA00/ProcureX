@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 import { PublishTenderHandler } from '../commands/handlers/publish-tender.handler.js';
@@ -46,8 +46,9 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		const command = new PublisherTenderCommand('tender-1', 'officer-1');
 
 		await expect(handler.execute(command)).rejects.toThrow(
-			BadRequestException,
+			ConflictException,
 		);
+		expect(mockBillingClient.send).not.toHaveBeenCalled();
 	});
 
 	it('should reject publishing if the closing deadline is in the past', async () => {
@@ -80,7 +81,11 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		expect(result.escrowRef).toBe('ESCROW-999');
 		expect(mockBillingClient.send).toHaveBeenCalledWith(
 			{ cmd: 'verify_budget_escrow' },
-			expect.anything(),
+			{
+				tenderId: 'tender-1',
+				referenceNumber: 'REF-2026-001',
+				estimateBudget: '500000.0000',
+			},
 		);
 		expect(mockEntityManager.save).toHaveBeenCalledTimes(2);
 	});

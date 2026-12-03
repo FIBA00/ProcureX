@@ -1,7 +1,5 @@
-import { Controller, Get, Logger } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
 import { Ctx, EventPattern, Payload, RmqContext } from '@nestjs/microservices';
-
-import { NotificationWorkerService } from './notification-worker.service.js';
 
 @Controller()
 export class NotificationWorkerController {
@@ -34,16 +32,21 @@ export class NotificationWorkerController {
 		}
 	}
 
-	async handleBidSealed(@Payload() data: any, @Ctx() context: RmqContext) {
-		const channel = context.getChannelRef();
-		const originalMessage = context.getMessage();
+	@EventPattern('bid.sealed')
+	async handleBidSealed(@Payload() data: any, @Ctx() context: unknown) {
+		const rmqContext = context as RmqContext;
+		const channel = rmqContext.getChannelRef();
+		const originalMessage = rmqContext.getMessage();
 
 		try {
 			this.logger.log(
-				`[WORKER] Sent submission reciept ${data.submissionHash} to Supplier #${data.supplierId}`,
+				`[WORKER] Processed sealed bid receipt ${data.submissionHash} for Supplier #${data.supplierId} on Tender #${data.tenderId}`,
 			);
 			channel.ack(originalMessage);
-		} catch (error: any) {
+		} catch (error) {
+			this.logger.error(
+				`[WORKER] Failed to process 'bid.sealed': ${error instanceof Error ? error.message : String(error)}`,
+			);
 			channel.nack(originalMessage, false, false);
 		}
 	}

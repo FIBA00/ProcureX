@@ -1,4 +1,9 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import {
+	BadRequestException,
+	ConflictException,
+	Logger,
+	NotFoundException,
+} from '@nestjs/common';
 import { Inject } from '@nestjs/common/decorators/core/inject.decorator.js';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { ClientProxy } from '@nestjs/microservices/client/index.js';
@@ -37,7 +42,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 
 			// 2. FSM Rule: Only DRAFT tenders can be published
 			if (tender.status !== 'DRAFT') {
-				throw new BadRequestException(
+				throw new ConflictException(
 					`Tender with ID ${tenderId} is not in DRAFT state and cannot be published in ${tender.status} state`,
 				);
 			}
@@ -58,7 +63,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 							{
 								tenderId: tender.id,
 								referenceNumber: tender.referenceNumber,
-								estimatedBudget: tender.estimatedBudget,
+								estimateBudget: tender.estimatedBudget,
 							},
 						)
 						.pipe(timeout(5000)),

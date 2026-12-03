@@ -1,7 +1,8 @@
 import { createHash } from 'crypto';
 
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler } from '@nestjs/cqrs';
+import type { ICommandHandler } from '@nestjs/cqrs';
 import { DataSource } from 'typeorm';
 
 import {
@@ -16,6 +17,7 @@ import {
 import { TenderEntity } from '../../entities/tender.entity.js';
 import { SealBidCommand } from '../impl/tender.commands.js';
 
+@CommandHandler(SealBidCommand)
 export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 	constructor(private readonly dataSource: DataSource) {}
 	async execute(command: SealBidCommand) {
@@ -89,14 +91,14 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 			// 8. Envelope 2: Encrypted Financial Proposal
 			const finEnvelope = manager.create(FinancialEnvelopeEntity, {
 				bidId: savedBid.id,
-				encryptedFinancialPayload,
+				encryptedPayload: encryptedFinancialPayload,
 				isDecrypted: false,
 			});
 			await manager.save(FinancialEnvelopeEntity, finEnvelope);
 
 			// 9. Transactional outbox event
 			const outboxEvent = manager.create(OutboxEntity, {
-				aggreagateType: 'Bid',
+				aggregateType: 'Bid',
 				aggregateId: savedBid.id,
 				eventType: 'bid.sealed',
 				payload: {

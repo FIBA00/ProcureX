@@ -38,7 +38,7 @@ export class FinancialEnvelopeEntity {
 
 	@Index({ unique: true })
 	@Column({ type: 'uuid', name: 'bid_id' })
-	bidID: string;
+	bidId: string;
 
 	// Encrypted ciphertext: Prevents rogueu DBAS from reading amounts before the official opening ceremony
 	@Column({ type: 'varchar', length: 512, name: 'encrypted_payload' })
