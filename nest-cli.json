@@ -1,0 +1,29 @@
+{
+  "monorepo": true,
+  "root": "apps/main",
+  "sourceRoot": "apps/main/src",
+  "compilerOptions": {
+    "builder": "rspack",
+    "tsConfigPath": "apps/main/tsconfig.app.json"
+  },
+  "projects": {
+    "main": {
+      "type": "application",
+      "root": "apps/main",
+      "entryFile": "main",
+      "sourceRoot": "apps/main/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/main/tsconfig.app.json"
+      }
+    },
+    "tenders-gateway": {
+      "type": "application",
+      "root": "apps/tenders-gateway",
+      "entryFile": "main",
+      "sourceRoot": "apps/tenders-gateway/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/tenders-gateway/tsconfig.app.json"
+      }
+    }
+  }
+}

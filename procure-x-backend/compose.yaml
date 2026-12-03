@@ -1,0 +1,58 @@
+# compose.yml (Docker Compose file for Procure-X project)
+
+services:
+  tenders-db:
+    image: postgres:17
+    container_name: procurex_tenders_db
+    environment: 
+      POSTGRES_USER: ${TENDERS_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${TENDERS_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${TENDERS_DB_NAME:-tenders_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - tenders_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${TENDERS_DB_USER:-postgres} -d ${TENDERS_DB_NAME:-tenders_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  
+  billing-db:
+    image: postgres:17
+    container_name: procurex_billing_db
+    environment: 
+      POSTGRES_USER: ${BILLING_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${BILLING_DB_PASSWORD:-securepassword}
+      POSTGRES_DB: ${BILLING_DB_NAME:-billing_db}
+    ports:
+      - "5433:5432"
+    volumes:
+      - billing_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${BILLING_DB_USER:-postgres} -d ${BILLING_DB_NAME:-billing_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: procurex_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672" # AMQP protocol
+      - "15672:15672" # Management UI (http://localhost:15672)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tenders_db_data:
+  billing_db_data:
+  rabbitmq_data:
