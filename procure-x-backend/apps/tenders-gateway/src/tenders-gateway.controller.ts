@@ -7,12 +7,18 @@ import {
 	Param,
 	Post,
 	Query,
-	Req,
+	UseGuards,
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 
+import {
+	CurrentUser,
+	type JwtPayload,
+} from './auth/decorators/current-user.decorator.js';
+import { Roles, UserRole } from './auth/decorators/roles.decorator.js';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
+import { RolesGuard } from './auth/guards/roles.guard.js';
 import { S3Service } from './common/s3/s3.service.js';
-import { TendersGatewayService } from './tenders-gateway.service.js';
 import {
 	PublisherTenderCommand,
 	SealBidCommand,
@@ -20,8 +26,10 @@ import {
 import { GetPresignedUrlDto } from './tenders/dto/get-presigned-url.dto.js';
 import { GetTenderAnalyticsQuery } from './tenders/queries/impl/get-tender-analytics.query.js';
 import { GetTenderBillingQuery } from './tenders/queries/impl/get-tender-billing.query.js';
+import { TendersGatewayService } from './tenders-gateway.service.js';
 
 @Controller({ path: 'tenders', version: '1' })
+@UseGuards(JwtAuthGuard, RolesGuard) // Global protection across Gateway routes
 export class TendersGatewayController {
 	constructor(
 		private readonly commandBus: CommandBus,
@@ -44,18 +52,24 @@ export class TendersGatewayController {
 		);
 	}
 
+	// Only Procurement officers can publish tenders and trigger escrow checks
 	// 2. CQRS Write: Publish Tender (Transitions DRAFT -> PUBLISHED + RPC Escrow)
 	@Post(':id/publish')
+	@Roles(UserRole.ProcurementOfficer, UserRole.Admin)
 	@HttpCode(HttpStatus.OK)
-	async publishTender(@Param('id') id: string, @Req() req: any) {
-		const officerId = req.user?.sub ?? 'usr_officer_1';
+	async publishTender(
+		@Param('id') id: string,
+		@CurrentUser() user: JwtPayload,
+	) {
 		return this.commandBus.execute(
-			new PublisherTenderCommand(id, officerId),
+			new PublisherTenderCommand(id, user.sub),
 		);
 	}
 
+	// Suppliers seal bids (Officer or Supplier accounts permitted)
 	// 3. CQRS Write: Seal Bid (Transitions BID -> SEALED + RPC Escrow)
 	@Post(':id/bids/seal')
+	@Roles(UserRole.Supplier, UserRole.ProcurementOfficer)
 	@HttpCode(HttpStatus.CREATED)
 	async sealBid(
 		@Param('id') tenderId: string,
@@ -65,13 +79,12 @@ export class TendersGatewayController {
 			checksum: string;
 			encryptedFinancial: string;
 		},
-		@Req() req: any,
+		@CurrentUser() user: JwtPayload,
 	) {
-		const supplierId = req.user?.sub ?? 'usr_supplier_1';
 		return this.commandBus.execute(
 			new SealBidCommand(
 				tenderId,
-				supplierId,
+				user.sub,
 				body.s3Key,
 				body.checksum,
 				body.encryptedFinancial,
@@ -79,6 +92,8 @@ export class TendersGatewayController {
 		);
 	}
 
+	// Only Procurement officers can view tender analytics and billing
+	@Roles(UserRole.ProcurementOfficer, UserRole.Admin)
 	// 4. CQRS Read: query pre-computed materialized view
 	@Get('analytics')
 	async getAnalytics(@Query('status') status?: string) {
