@@ -31,6 +31,24 @@
 $ pnpm install
 ```
 
+## Local infrastructure
+
+Copy each service's example environment file before starting the infrastructure:
+
+```bash
+cp compose-env/tenders-db.env.example compose-env/tenders-db.env
+cp compose-env/billing-db.env.example compose-env/billing-db.env
+cp compose-env/rabbitmq.env.example compose-env/rabbitmq.env
+cp compose-env/minio.env.example compose-env/minio.env
+cp compose-env/minio-init.env.example compose-env/minio-init.env
+docker compose up -d
+```
+
+The Compose stack starts PostgreSQL for tenders and billing, RabbitMQ, and MinIO.
+The MinIO initializer creates the configured buckets after MinIO is healthy.
+Service env files are local-only; update the matching files together when changing
+credentials shared between MinIO and its initializer.
+
 ## Compile and run the project
 
 ```bash

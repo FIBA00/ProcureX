@@ -1,46 +1,39 @@
-# compose.yml (Docker Compose file for Procure-X project)
-
 services:
   tenders-db:
     image: postgres:17
     container_name: procurex_tenders_db
-    environment: 
-      POSTGRES_USER: ${TENDERS_DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${TENDERS_DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${TENDERS_DB_NAME:-tenders_db}
+    env_file:
+      - ./compose-env/tenders-db.env
     ports:
       - "5432:5432"
     volumes:
       - tenders_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${TENDERS_DB_USER:-postgres} -d ${TENDERS_DB_NAME:-tenders_db}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 10s
       timeout: 5s
       retries: 5
-  
+
   billing-db:
     image: postgres:17
     container_name: procurex_billing_db
-    environment: 
-      POSTGRES_USER: ${BILLING_DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${BILLING_DB_PASSWORD:-securepassword}
-      POSTGRES_DB: ${BILLING_DB_NAME:-billing_db}
+    env_file:
+      - ./compose-env/billing-db.env
     ports:
       - "5433:5432"
     volumes:
       - billing_db_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${BILLING_DB_USER:-postgres} -d ${BILLING_DB_NAME:-billing_db}"]
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 10s
       timeout: 5s
       retries: 5
-  
+
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: procurex_rabbitmq
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
+    env_file:
+      - ./compose-env/rabbitmq.env
     ports:
       - "5672:5672" # AMQP protocol
       - "15672:15672" # Management UI (http://localhost:15672)
@@ -52,7 +45,42 @@ services:
       timeout: 5s
       retries: 5
 
+  minio:
+    image: minio/minio:latest
+    container_name: procurex-minio
+    env_file:
+      - ./compose-env/minio.env
+    ports:
+      - "9000:9000" # S3 API
+      - "9001:9001" # Web console
+    volumes:
+      - minio_data:/data
+    command: server /data --console-address ":9001"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  createbuckets:
+    image: minio/mc:latest
+    container_name: procurex-minio-createbuckets
+    env_file:
+      - ./compose-env/minio-init.env
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        set -eu
+        mc alias set myminio http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
+        mc mb --ignore-existing "myminio/$$MINIO_INVOICE_BUCKET"
+        mc mb --ignore-existing "myminio/$$MINIO_NOTIFICATION_BUCKET"
+
 volumes:
   tenders_db_data:
   billing_db_data:
   rabbitmq_data:
+  minio_data:
