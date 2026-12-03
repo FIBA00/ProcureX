@@ -9,9 +9,10 @@ import * as bcrypt from 'bcryptjs';
 // ! internal imports
 import { SignUpDto } from './dto/signup.dto.js';
 import { UpdateAuthDto } from './dto/update-auth.dto.js';
-import { User, UserRole } from './entities/user.entity.js';
+import { User } from './entities/user.entity.js';
+import { UserRole } from './enums/user-roles.enum.js';
 // import { Vendor } from '../vendor/entities/vendor.entity.js';
-import { JwtPayload } from './auth.types.js';
+import type { JwtPayload } from './auth.types.js';
 import { QueryFailedError } from 'typeorm/error/index.js';
 
 @Injectable()
@@ -98,7 +99,7 @@ export class AuthService {
 		const user = this.users.create({
 			email: dto.email,
 			passwordHash,
-			role: UserRole.PROCUREMENT_OFFICER,
+			role: UserRole.ProcurementOfficer, // default role for new users
 		});
 		// try {
 		// 	await this.users.save(user);

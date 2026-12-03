@@ -26,7 +26,7 @@
 		"test:e2e": "vitest run --config ./vitest.config.e2e.ts",
 		"typeorm": "typeorm-ts-node-esm --dataSource apps/tenders-gateway/src/data-source.ts",
 		"migration:create": "typeorm-ts-node-esm migration:create",
-		"migration:generate": "typeorm-ts-node-esm migration:generate apps/tenders-gateway/src/migrations/BaselineProcureXSchema --dataSource apps/tenders-gateway/src/data-source.ts",
+		"migration:generate": "typeorm-ts-node-esm migration:generate --dataSource apps/tenders-gateway/src/data-source.ts",
 		"migration:run": "typeorm-ts-node-esm migration:run --dataSource apps/tenders-gateway/src/data-source.ts",
 		"migration:revert": "typeorm-ts-node-esm migration:revert --dataSource apps/tenders-gateway/src/data-source.ts",
 		"billing:migration:run": "typeorm-ts-node-esm migration:run --dataSource apps/billing-service/src/data-source.ts",

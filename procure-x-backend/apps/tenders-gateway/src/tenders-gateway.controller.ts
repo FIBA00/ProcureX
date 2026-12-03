@@ -11,10 +11,8 @@ import {
 } from '@nestjs/common';
 import { CommandBus, QueryBus } from '@nestjs/cqrs';
 
-import {
-	CurrentUser,
-	type JwtPayload,
-} from './auth/decorators/current-user.decorator.js';
+import { CurrentUser } from './auth/decorators/current-user.decorator.js';
+import type { JwtPayload } from './auth/auth.types.js';
 import { Roles, UserRole } from './auth/decorators/roles.decorator.js';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
