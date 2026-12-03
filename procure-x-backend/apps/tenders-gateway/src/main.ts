@@ -1,32 +1,38 @@
-import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
+import 'dotenv/config'
+import { Logger,  VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
-
+import morgan from 'morgan';
+import cookieParser  from 'cookie-parser';
+import { configureApp } from './app.setup.js';
 import { TendersGatewayModule } from './tenders-gateway.module.js';
+
 
 async function bootstrap() {
 	const logger = new Logger('bootstrap');
 	const app = await NestFactory.create(TendersGatewayModule);
-
-	// 1. enebale global validation for dtos
-	app.useGlobalPipes(
-		new ValidationPipe({
-		  whitelist: true,
-		  transform: true,
-		}),
-	)
-	// 2. enable cors for next.js frontend
+	configureApp(app)
+	logger.log('Tenders Gateway is starting...');
+	app.use(cookieParser())
+	app.use(morgan('dev'));
+	const allowedOrigins = [
+		'http://localhost:3000',
+		'http://127.0.01:3000',
+		process.env.FRONTEND_ORIGIN,
+	].filter(Boolean) as string[];
+	
+	// 1. enable cors for next.js frontend
 	app.enableCors({
-		origin: [process.env.FRONTEND_ORIGIN ?? 'http://localhost:3000'],
-		method: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
+		origin: allowedOrigins,
 		credentials: true 
 	})
 
-	// 3. Global route prefix 
 	app.setGlobalPrefix('api');
 	app.enableVersioning({ type: VersioningType.URI });
 	
 	const port = process.env.PORT ?? 8000;
 	await app.listen(port);
 	logger.log(`Tenders Gateway is running on: ${port}`);
+	logger.log(`Health check: http://localhost:${port}/api/health`);
+
 }
 await bootstrap();

@@ -1,0 +1,36 @@
+services:
+	minio:
+		image: minio/minio:latest
+		container_name: procurex-minio
+		ports:
+			- "9000:9000" # S3 API endpoint 
+			- "9001:9001" # Web console 
+    enviroment: 
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin123
+    volumnes: 
+      - minio_data:/data 
+    command: server / data --console-address ":9001"
+    healthcheck: 
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+
+  # Createbuckets runs once, creates buckets, then exits - standard trick to avoid manual console clicking
+  createbuckets:
+    image: minio/mc:latest
+    depends_on:
+      minio: 
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -c "
+        mc alias set myminio http://minio:9000 minioadmin minioadmin123;
+        mc mb myminio/procurex-billing-invoices;
+        mc mb myminio/procurex-notification-attachments;
+        exit 0;
+        "
+    
+volumnes:   
+  minio_data:

@@ -26,9 +26,11 @@ import { TenderEntity } from './tenders/entities/tender.entity.js';
 import { GetTenderAnalyticsHandler } from './tenders/queries/handlers/get-tender-analytics.handler.js';
 import { GetTenderBillingHandler } from './tenders/queries/handlers/get-tender-billing.handler.js';
 import { ViewRefresherService } from './tenders/tasks/view-refresher.task.js';
+import { AuthModule } from './auth/auth.module.js';
 
 @Module({
 	imports: [
+		AuthModule,
 		CqrsModule.forRoot(),
 		S3Module,
 		TypeOrmModule.forRoot({
