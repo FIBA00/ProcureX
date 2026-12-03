@@ -4,7 +4,6 @@
 # ==============================================================================
 
 @baseUrl = http://localhost:8000/api/v1
-@tenderId = 00000000-0000-0000-0000-000000000001
 
 ### 0. Healthcheck / Gateway Root
 GET {{baseUrl}}/tenders
@@ -36,32 +35,38 @@ Content-Type: application/json
   "password": "ChangeMe123!"
 }
 
-### 1.3 Get current user — happy path
+### 1.3 Create a draft tender — ID is reused by later requests
+# @name createTender
+POST {{baseUrl}}/tenders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "title": "Office equipment procurement {{$guid}}",
+  "referenceNumber": "REF-{{$guid}}",
+  "estimatedBudget": "120000.0000",
+  "closingAt": "2099-12-31T23:59:59.000Z"
+}
+
+### 1.4 Get current user — happy path
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
-### 1.4 Update own profile — happy path
+### 1.5 Update own profile — happy path
 PATCH {{baseUrl}}/auth/{{login.response.body.$.user.userId}}
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 { "name": "Abel T." }
 
-### 1.5 Update someone else's profile — sad path, must return 403
+### 1.6 Update someone else's profile — sad path, must return 403
 PATCH {{baseUrl}}/auth/00000000-0000-0000-0000-000000000099
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 { "name": "Should Fail" }
 
-### 1.6 Refresh access token (uses the httpOnly refresh_token cookie set by login)
-POST {{baseUrl}}/auth/refresh
-
-### 1.7 Log out
-POST {{baseUrl}}/auth/logout
-Authorization: Bearer {{login.response.body.$.accessToken}}
-
-### 1.8 Delete own account — destructive, run manually, last
+### 1.8 Delete own account — destructive, run manually after all other requests
 # DELETE {{baseUrl}}/auth/{{login.response.body.$.user.userId}}
 # Authorization: Bearer {{login.response.body.$.accessToken}}
 
@@ -71,7 +76,7 @@ Authorization: Bearer {{login.response.body.$.accessToken}}
 
 ### 2.1 Request pre-signed S3 upload URL
 # @name getPresignedUrl
-POST {{baseUrl}}/tenders/{{tenderId}}/documents/presigned-url
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/documents/presigned-url
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
@@ -88,19 +93,19 @@ Content-Type: application/pdf
 ### ==============================================================================
 
 ### 3.1 Publish Tender (DRAFT -> PUBLISHED)
-POST {{baseUrl}}/tenders/{{tenderId}}/publish
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/publish
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {}
 
 ### 3.2 Seal Bid — officer-permitted for now; supplier auth lands later
-POST {{baseUrl}}/tenders/{{tenderId}}/bids/seal
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/bids/seal
 Content-Type: application/json
 Authorization: Bearer {{login.response.body.$.accessToken}}
 
 {
-  "s3Key": "tenders/00000000-0000-0000-0000-000000000001a1b2c3d4-e5f6-7890-abcd-ef1234567890_technical_architecture_proposal.pdf",
+  "s3Key": "{{getPresignedUrl.response.body.$.fileKey}}",
   "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
   "encryptedFinancial": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0KqwETdFJabe+cqJODTVvaOxDeJBvsqnoc0wtPnWDNgEQg=="
 }
@@ -124,6 +129,13 @@ Accept: application/json
 ### ==============================================================================
 
 ### 5.1 Cross-database query
-GET {{baseUrl}}/tenders/{{tenderId}}/billing
+GET {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/billing
 Authorization: Bearer {{login.response.body.$.accessToken}}
 Accept: application/json
+
+### 5.2 Refresh access token — run after protected requests if testing refresh
+# @name refresh
+POST {{baseUrl}}/auth/refresh
+
+### 5.3 Log out — run last
+POST {{baseUrl}}/auth/logout

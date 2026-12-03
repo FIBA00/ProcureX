@@ -1,4 +1,4 @@
-import type { Reflector } from '@nestjs/core';
+import { Reflector } from '@nestjs/core';
 import { ROLES_KEY, type UserRole } from '../decorators/roles.decorator.js';
 import {
 	ForbiddenException,

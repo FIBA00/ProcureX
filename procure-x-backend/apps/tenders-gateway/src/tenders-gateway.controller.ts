@@ -20,11 +20,14 @@ import { S3Service } from './common/s3/s3.service.js';
 import {
 	PublisherTenderCommand,
 	SealBidCommand,
+	CreateTenderCommand,
 } from './tenders/commands/impl/tender.commands.js';
+import { CreateTenderDto } from './tenders/dto/create-tender.dto.js';
 import { GetPresignedUrlDto } from './tenders/dto/get-presigned-url.dto.js';
 import { GetTenderAnalyticsQuery } from './tenders/queries/impl/get-tender-analytics.query.js';
 import { GetTenderBillingQuery } from './tenders/queries/impl/get-tender-billing.query.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
+import { Public } from './auth/decorators/public.decorator.js';
 
 @Controller({ path: 'tenders', version: '1' })
 @UseGuards(JwtAuthGuard, RolesGuard) // Global protection across Gateway routes
@@ -35,6 +38,24 @@ export class TendersGatewayController {
 		private readonly tendersGatewayService: TendersGatewayService,
 		private readonly s3Service: S3Service,
 	) {}
+
+	@Post()
+	@Roles(UserRole.ProcurementOfficer, UserRole.Admin)
+	@HttpCode(HttpStatus.CREATED)
+	async createTender(
+		@Body() dto: CreateTenderDto,
+		@CurrentUser() user: JwtPayload,
+	) {
+		return this.commandBus.execute(
+			new CreateTenderCommand(
+				dto.title,
+				dto.referenceNumber,
+				dto.estimatedBudget,
+				new Date(dto.closingAt),
+				user.sub,
+			),
+		);
+	}
 
 	// 1. S3 Pre-signed url Generation (supplier uplaod directly to s3)
 
@@ -105,6 +126,7 @@ export class TendersGatewayController {
 	}
 
 	@Get()
+	@Public()
 	getHello(): string {
 		return this.tendersGatewayService.getHello();
 	}

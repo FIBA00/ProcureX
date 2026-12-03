@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { CqrsModule } from '@nestjs/cqrs';
 import { ClientsModule, Transport } from '@nestjs/microservices';
 import { TypeOrmModule } from '@nestjs/typeorm';
@@ -12,6 +13,7 @@ import { tendersDatabaseOptions } from './database.config.js';
 // ! Gateway core
 import { TendersGatewayController } from './tenders-gateway.controller.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
+import { CreateTenderHandler } from './tenders/commands/handlers/create-tender.handler.js';
 import { PublishTenderHandler } from './tenders/commands/handlers/publish-tender.handler.js';
 import { SealBidHandler } from './tenders/commands/handlers/seal-bid.handler.js';
 // ! Entity
@@ -30,6 +32,7 @@ import { AuthModule } from './auth/auth.module.js';
 
 @Module({
 	imports: [
+		ConfigModule.forRoot({ isGlobal: true }),
 		AuthModule,
 		CqrsModule.forRoot(),
 		S3Module,
@@ -69,6 +72,7 @@ import { AuthModule } from './auth/auth.module.js';
 	],
 	controllers: [TendersGatewayController],
 	providers: [
+		CreateTenderHandler,
 		SealBidHandler,
 		PublishTenderHandler,
 		GetTenderBillingHandler,

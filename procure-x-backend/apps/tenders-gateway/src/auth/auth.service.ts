@@ -1,9 +1,13 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+	Injectable,
+	NotFoundException,
+	UnauthorizedException,
+} from '@nestjs/common';
 import { Repository } from 'typeorm/repository/Repository.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import type { StringValue } from 'ms';
+import ms, { type StringValue } from 'ms';
 import * as bcrypt from 'bcryptjs';
 
 // ! internal imports
@@ -32,6 +36,8 @@ export class AuthService {
 		};
 		const accessToken = await this.jwt.signAsync(payload);
 
+		const refreshTokenExpiresIn =
+			this.config.get<string>('REFRESH_TOKEN_EXPIRES_IN') ?? '7d';
 		const refreshToken = await this.jwt.signAsync(
 			{
 				sub: user.id,
@@ -42,16 +48,16 @@ export class AuthService {
 				secret:
 					this.config.get<string>('REFRESH_TOKEN_SECRET') ??
 					this.config.getOrThrow<string>('JWT_SECRET'),
-				expiresIn: (this.config.get<string>(
-					'REFRESH_TOKEN_EXPIRES_IN',
-				) ?? '7d') as StringValue,
+				expiresIn: refreshTokenExpiresIn as StringValue,
 			},
 		);
 
 		user.refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-		user.refreshTokenExpiresAt = new Date(
-			Date.now() + 7 * 24 * 60 * 60 * 1000,
-		);
+		const refreshTokenLifetime = ms(refreshTokenExpiresIn as StringValue);
+		if (refreshTokenLifetime === undefined) {
+			throw new Error('Invalid REFRESH_TOKEN_EXPIRES_IN configuration');
+		}
+		user.refreshTokenExpiresAt = new Date(Date.now() + refreshTokenLifetime);
 		await this.users.save(user);
 
 		return { accessToken, refreshToken };
@@ -81,7 +87,22 @@ export class AuthService {
 				message: 'Email or password is incorrect',
 			});
 		}
-		const tokens = await this.issueTokens(user);
+		let tokens: Awaited<ReturnType<AuthService['issueTokens']>>;
+		try {
+			tokens = await this.issueTokens(user);
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error as QueryFailedError & { driverError?: { code?: string } })
+					.driverError?.code === '23505'
+			) {
+				throw new UnauthorizedException({
+					code: 'EMAIL_ALREADY_EXISTS',
+					message: 'Email already exists',
+				});
+			}
+			throw error;
+		}
 		return { ...tokens, userId: user.id, role: user.role };
 	}
 
@@ -211,11 +232,45 @@ export class AuthService {
 		}
 	}
 
-	updateProfile(id: string, updateAuthDto: UpdateAuthDto) {
-		return `This action updates a #${id} auth`;
+	async updateProfile(id: string, updateAuthDto: UpdateAuthDto) {
+		const user = await this.users.findOneBy({ id });
+		if (!user) {
+			throw new NotFoundException('User not found');
+		}
+
+		const updates = updateAuthDto as unknown as Record<string, unknown>;
+		if (typeof updates.email === 'string' && updates.email.trim()) {
+			user.email = updates.email.trim();
+		}
+		if (typeof updates.password === 'string' && updates.password.length > 0) {
+			user.passwordHash = await bcrypt.hash(updates.password, 10);
+		}
+
+		try {
+			await this.users.save(user);
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error as QueryFailedError & { driverError?: { code?: string } })
+					.driverError?.code === '23505'
+			) {
+				throw new UnauthorizedException({
+					code: 'EMAIL_ALREADY_EXISTS',
+					message: 'Email already exists',
+				});
+			}
+			throw error;
+		}
+
+		return { userId: user.id, email: user.email, role: user.role };
 	}
 
-	deleteAccount(id: string) {
-		return `This action removes a #${id} auth`;
+	async deleteAccount(id: string) {
+		const user = await this.users.findOneBy({ id });
+		if (!user) {
+			throw new NotFoundException('User not found');
+		}
+		await this.users.remove(user);
+		return { message: 'Account deleted successfully' };
 	}
 }

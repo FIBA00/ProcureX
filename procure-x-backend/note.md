@@ -243,7 +243,7 @@ Authorization: Bearer {{officerToken}}
 {}
 ```
 
-The client uses a placeholder UUID. It is not automatically a row in PostgreSQL. Read-only requests can return empty arrays with no data, but publish and seal require an existing tender row, and publishing also requires the billing TCP service to be running. The code currently has no HTTP endpoint for creating a tender, so test data must be created through a controlled seed or SQL insert.
+The client creates a draft tender through `POST /api/v1/tenders` before requesting an upload URL or exercising publish, bid, and billing operations. Its response ID is referenced by later requests, so run the create request first. Creating and publishing are restricted to authenticated procurement officers or admins; the procurement officer ID is taken from the verified JWT, not the request body.
 
 The primary connection check is:
 
@@ -263,7 +263,7 @@ During verification, all three returned HTTP 200; analytics and billing returned
 
 ## 11. Current local runbook
 
-From the project root:
+From `procure-x-backend/` (the backend package root):
 
 ```bash
 # Infrastructure
@@ -298,10 +298,89 @@ curl -i http://localhost:8000/api/v1/tenders
 
 The following checks succeeded during the fixes:
 
-- Billing and tenders migration commands completed; rerunning them reported no pending migrations.
+- Before the latest `docker compose down -v`, billing and tenders migrations had completed. That command removed their volumes, so both databases are now empty and their migrations are pending again.
 - `outbox_events` and `foreign_invoices` existed in the tenders database after migrations.
 - Billing database contained `public.invoices` with a `varchar` status column matching the FDW definition.
 - Nest builds succeeded for the gateway and billing service.
 - The gateway started, and the versioned root, analytics, and billing URLs returned HTTP 200.
 
 The repository’s unit test command had existing sample/controller failures (stale `getHello` expectations and a test module missing CQRS providers). Those are separate from the migration and HTTP startup issues described above.
+
+## 13. Creating migrations and handling Docker database volumes
+
+### Do not use `down -v` for a normal restart
+
+From `procure-x-backend/`:
+
+```bash
+# Stop/remove containers and the Compose network, but keep database and MinIO data
+docker compose down
+
+# Start the stack again with the same named volumes
+docker compose up -d
+```
+
+`docker compose down -v` also deletes the named volumes, including
+`tenders_db_data`, `billing_db_data`, `rabbitmq_data`, and `minio_data`. This
+permanently removes the local database rows, RabbitMQ state, and MinIO objects
+stored in those volumes unless they were backed up. A later `docker compose up -d`
+creates empty databases; it does not restore the data or apply migrations.
+
+If the databases were intentionally reset with `down -v`, start the services and
+replay the existing migrations in dependency order:
+
+```bash
+docker compose up -d
+pnpm run billing:migration:run
+pnpm run migration:run
+```
+
+Run billing first: the tenders FDW migration creates and analyzes
+`foreign_invoices`, which requires the billing database's `public.invoices` table
+to exist. The FDW SQL lives in
+[SetupPostGresFdw](./apps/tenders-gateway/src/migrations/1796221803322-SetupPostGresFdw.ts);
+it is intentionally separate from generated entity migrations because
+[ForeignInvoicesEntity](./apps/tenders-gateway/src/tenders/entities/foreign-invoice.entity.ts)
+has `synchronize: false`.
+
+### Generate an incremental migration
+
+TypeORM compares entity metadata with the **current database schema**. It does not
+replay pending migration files to infer the schema. Therefore, do not generate a
+new migration against an empty database when baseline migrations already exist:
+TypeORM will try to generate all missing tables again, causing duplicate-table
+errors when the pending baseline migrations run.
+
+Before generating a migration, bring the target database up to date using its
+existing migrations, then change the entity and generate the next incremental
+migration. From `procure-x-backend/`, use:
+
+```bash
+# Tenders database
+pnpm run migration:generate apps/tenders-gateway/src/migrations/AddExampleFeature
+
+# Billing database
+pnpm exec typeorm-ts-node-esm migration:generate \
+  apps/billing-service/src/migrations/AddExampleFeature \
+  --dataSource apps/billing-service/src/data-source.ts
+```
+
+Replace `AddExampleFeature` with a descriptive migration name before running the
+command. The current tenders sequence is baseline schema, analytics view, FDW,
+bids-to-tenders foreign key, then users. Billing has its own invoices migration.
+Each data source tracks its migrations separately.
+
+Review the generated SQL before applying it. Use `migration:show` to see which
+migrations are pending:
+
+```bash
+pnpm exec typeorm-ts-node-esm migration:show \
+  --dataSource apps/tenders-gateway/src/data-source.ts
+pnpm exec typeorm-ts-node-esm migration:show \
+  --dataSource apps/billing-service/src/data-source.ts
+```
+
+Keep migrations owned by their database: billing schema changes go in billing
+migrations, while the FDW server and foreign table remain in the tenders
+migrations. Do not regenerate or replace a baseline to represent a later
+entity-only change.
