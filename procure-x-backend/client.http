@@ -1,104 +1,129 @@
-# ============================================================================== 
-# ProcureX E-Procurement Platform - REST Client Test Suite (client.http) 
-# Compatible with VS Code REST Client, JetBrains HTTP Client, &amp; Postman/Insomnia 
-# ============================================================================== 
+# client.http
+# ==============================================================================
+# ProcureX E-Procurement Platform - REST Client Test Suite (client.http)
+# ==============================================================================
 
 @baseUrl = http://localhost:8000/api/v1
-@officerToken = mock_jwt_token_officer_1 
-@supplierToken = mock_jwt_token_supplier_42 
+@tenderId = 00000000-0000-0000-0000-000000000001
 
-# Placeholders (Replace with real UUIDs after creation or test runs) 
-@tenderId = 00000000-0000-0000-0000-000000000001 
-@bidId = 00000000-0000-0000-0000-000000000002 
-
-###  0. Healthcheck / Gateway Root 
+### 0. Healthcheck / Gateway Root
 GET {{baseUrl}}/tenders
 Accept: application/json
 
-###  ============================================================================ 
-###  SECTION 1: AWS S3 DIRECT-TO-VAULT (PRE-SIGNED URL) 
-###  ============================================================================ 
-###  1.1 Request Pre-signed S3 Upload URL for Technical Proposal PDF 
-# Step 1 in Frontend: Browser sends metadata (1KB), receives temporary signed PUT URL 
-# @name getPresignedUrl 
+### ==============================================================================
+### SECTION 1: AUTHENTICATION (Procurement Officers only — suppliers come later)
+### ==============================================================================
 
-POST {{baseUrl}}/tenders/{{tenderId}}/documents/presigned-url 
-Content-Type: application/json 
-Authorization: Bearer {{supplierToken}} 
-
-{ "filename": "technical_architecture_proposal.pdf", "contentType": "application/pdf", "fileSize": 14500000 } 
-
-###  1.2 Upload File Directly to AWS S3 (Client-side Direct-to-Storage)
-# In VS Code REST client, execute this after running 1.1 using the returned uploadUrl 
-# Notice: Bypasses Node.js completely; zero server RAM / event loop load! 
-PUT {{getPresignedUrl.response.body.uploadUrl}} 
-Content-Type: application/pdf 
-
-< ./sample_proposal.pdf 
-
-
-
-###  ============================================================================ 
-###  SECTION 2: TENDER LIFECYCLE &amp; CQRS WRITE STACK 
-###  ============================================================================ 
-
-###  2.1 Publish Tender (Transitions DRAFT -&gt; PUBLISHED) 
-# Triggers: 
-# 1. Pessimistic lock on TenderEntity 
-# 2. Synchronous TCP RPC to billing-service on port 3002 (Escrow Verification) 
-# 3. Atomic DB Transaction: Mutates status to PUBLISHED &amp; writes OutboxEntity 
-# 4. OutboxRelayService polls and delivers 'tender.published' to RabbitMQ 
-
-POST {{baseUrl}}/tenders/{{tenderId}}/publish 
+### 1.1 Sign up a new officer — role is always server-set, never client-supplied
+# @name signup
+POST {{baseUrl}}/auth/signup
 Content-Type: application/json
-Authorization: Bearer {{officerToken}}
 
-{} 
+{
+  "name": "Abel Tesfaye",
+  "email": "abel.officer@perago.test",
+  "password": "ChangeMe123!",
+  "confirmPassword": "ChangeMe123!"
+}
 
-
-###  2.2 Seal Bid (Statutory Two-Envelope Submission) 
-# Triggers: # 1. Authoritative Server UTC Deadline check (closing_at) 
-# 2. Duplicate submission prevention constraint check 
-# 3. Saves BidEntity with SHA-256 checksum receipt 
-# 4. Saves TechnicalEnvelopeEntity (S3 key reference) 
-# 5. Saves FinancialEnvelopeEntity (Encrypted ciphertext: zero plaintext leakage) 
-# 6. Writes 'bid.sealed' event to Outbox table 
-
-POST {{baseUrl}}/tenders/{{tenderId}}/bids/seal 
+### 1.2 Log in
+# @name login
+POST {{baseUrl}}/auth/login
 Content-Type: application/json
-Authorization: Bearer {{supplierToken}}
-{ 
-	"s3Key": "tenders/00000000-0000-0000-0000-000000000001a1b2c3d4-e5f6-7890-abcd-ef1234567890_technical_architecture_proposal.pdf", 
-	"checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", 
-	"encryptedFinancial": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0KqwETdFJabe+cqJODTVvaOxDeJBvsqnoc0wtPnWDNgEQg==" 
-} 
 
+{
+  "email": "abel.officer@perago.test",
+  "password": "ChangeMe123!"
+}
 
-###  ============================================================================ 
-###  SECTION 3: CQRS READ STACK (POSTGRESQL MATERIALIZED VIEWS) 
-###  ============================================================================ 
+### 1.3 Get current user — happy path
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### 1.4 Update own profile — happy path
+PATCH {{baseUrl}}/auth/{{login.response.body.$.user.userId}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
-###  3.1 Fetch Tender Analytics (All Tenders) 
-# Reads directly from the pre-computed, on-disk 'tender_analytics_mv' 
-# Sub-millisecond response without multi-table join locking 
+{ "name": "Abel T." }
 
-GET {{baseUrl}}/tenders/analytics 
-Accept: application/json 
+### 1.5 Update someone else's profile — sad path, must return 403
+PATCH {{baseUrl}}/auth/00000000-0000-0000-0000-000000000099
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
+{ "name": "Should Fail" }
 
-###  3.2 Filter Analytics by Status (Uses Materialized View B-Tree Index) 
+### 1.6 Refresh access token (uses the httpOnly refresh_token cookie set by login)
+POST {{baseUrl}}/auth/refresh
 
-GET {{baseUrl}}/tenders/analytics?status=PUBLISHED 
-Accept: application/json 
+### 1.7 Log out
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{login.response.body.$.accessToken}}
 
+### 1.8 Delete own account — destructive, run manually, last
+# DELETE {{baseUrl}}/auth/{{login.response.body.$.user.userId}}
+# Authorization: Bearer {{login.response.body.$.accessToken}}
 
-###  ============================================================================ 
-###  SECTION 4: DATABASE FEDERATION (POSTGRESQL FOREIGN DATA WRAPPER) 
-###  ============================================================================ 
-###  4.1 Cross-Database Query (tenders_db -&gt; billing_db over postgres_fdw) 
-# Queries local 'tenders' and remote 'foreign_invoices' table over SQL MED libpq connection 
+### ==============================================================================
+### SECTION 2: AWS S3 DIRECT-TO-VAULT (PRE-SIGNED URL)
+### ==============================================================================
 
-GET {{baseUrl}}/tenders/{{tenderId}}/billing 
-Accept: application/json 
-Authorization: Bearer {{officerToken}}
+### 2.1 Request pre-signed S3 upload URL
+# @name getPresignedUrl
+POST {{baseUrl}}/tenders/{{tenderId}}/documents/presigned-url
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{ "filename": "technical_architecture_proposal.pdf", "contentType": "application/pdf", "filesize": 14500000 }
+
+### 2.2 Upload file directly to S3/MinIO
+PUT {{getPresignedUrl.response.body.$.uploadUrl}}
+Content-Type: application/pdf
+
+< ./sample_proposal.pdf
+
+### ==============================================================================
+### SECTION 3: TENDER LIFECYCLE & CQRS WRITE STACK
+### ==============================================================================
+
+### 3.1 Publish Tender (DRAFT -> PUBLISHED)
+POST {{baseUrl}}/tenders/{{tenderId}}/publish
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{}
+
+### 3.2 Seal Bid — officer-permitted for now; supplier auth lands later
+POST {{baseUrl}}/tenders/{{tenderId}}/bids/seal
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "s3Key": "tenders/00000000-0000-0000-0000-000000000001a1b2c3d4-e5f6-7890-abcd-ef1234567890_technical_architecture_proposal.pdf",
+  "checksum": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "encryptedFinancial": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0KqwETdFJabe+cqJODTVvaOxDeJBvsqnoc0wtPnWDNgEQg=="
+}
+
+### ==============================================================================
+### SECTION 4: CQRS READ STACK (MATERIALIZED VIEWS)
+### ==============================================================================
+
+### 4.1 Fetch Tender Analytics
+GET {{baseUrl}}/tenders/analytics
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+
+### 4.2 Filter by status
+GET {{baseUrl}}/tenders/analytics?status=PUBLISHED
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+
+### ==============================================================================
+### SECTION 5: DATABASE FEDERATION (POSTGRES FDW)
+### ==============================================================================
+
+### 5.1 Cross-database query
+GET {{baseUrl}}/tenders/{{tenderId}}/billing
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json

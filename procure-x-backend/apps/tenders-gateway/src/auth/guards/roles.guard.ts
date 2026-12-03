@@ -6,8 +6,7 @@ import {
 	type CanActivate,
 	type ExecutionContext,
 } from '@nestjs/common';
-import type { JwtPayload } from '../decorators/current-user.decorator.js';
-
+import type { JwtPayload } from '../auth.types.js';
 
 @Injectable()
 export class RolesGuard implements CanActivate {

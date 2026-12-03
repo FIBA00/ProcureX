@@ -24,12 +24,10 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 			save: vi
 				.fn()
 				.mockImplementation((_, entity) => Promise.resolve(entity)),
-			create: vi
-				.fn()
-				.mockImplementation((_, data) => ({
-					id: 'outbox-uuid',
-					...data,
-				})),
+			create: vi.fn().mockImplementation((_, data) => ({
+				id: 'outbox-uuid',
+				...data,
+			})),
 		};
 		mockDataSource = {
 			transaction: vi

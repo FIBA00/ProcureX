@@ -1,10 +1,5 @@
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
-
-export enum UserRole {
-	PROCUREMENT_OFFICER = 'procurement_officer',
-	SUPPLIER = 'supplier',
-	ADMIN = 'admin',
-}
+import { UserRole } from '../enums/user-roles.enum.js';
 
 @Entity('users')
 export class User {
@@ -27,7 +22,7 @@ export class User {
 	@Column({
 		type: 'enum',
 		enum: UserRole,
-		default: UserRole.PROCUREMENT_OFFICER,
+		default: UserRole.ProcurementOfficer,
 	})
 	role!: UserRole;
 }

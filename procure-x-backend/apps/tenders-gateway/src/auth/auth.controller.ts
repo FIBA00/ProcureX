@@ -1,32 +1,32 @@
+// apps/tenders-gateway/src/auth/auth.controller.ts
 import {
-	Controller,
-	Get,
-	Post,
 	Body,
-	Patch,
-	Param,
+	Controller,
 	Delete,
-	Res,
+	Get,
 	HttpCode,
+	Param,
+	Patch,
+	Post,
 	Req,
+	Res,
 	UseGuards,
 	ForbiddenException,
 } from '@nestjs/common';
-import type { Response } from 'express';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { UpdateAuthDto } from './dto/update-auth.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
-
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import type { JwtPayload } from './auth.types.js';
 import {
 	clearAuthCookies,
 	setAuthCookie,
 	setRefreshCookie,
 } from './set-auth-cookie.js';
-import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 
 @Controller({ path: 'auth', version: '1' })
 @UseGuards(JwtAuthGuard)
@@ -47,10 +47,6 @@ export class AuthController {
 		return { accessToken, user: { userId, role } };
 	}
 
-	/** @description Logs in a user with the given email and password.
-	 * @param dto The login credentials.
-	 * @returns A promise that resolves to the user's access token, user ID, and role.
-	 */
 	@Public()
 	@Post('login')
 	@HttpCode(200)
@@ -99,17 +95,17 @@ export class AuthController {
 
 	@Get('me')
 	@HttpCode(200)
-	me(@CurrentUser() user: { userId: number; role: string }) {
-		return { message: 'User retrieved successfully', user: user };
+	me(@CurrentUser() user: JwtPayload) {
+		return { message: 'User retrieved successfully', user };
 	}
 
 	@Patch(':id')
 	updateProfile(
 		@Param('id') id: string,
 		@Body() updateAuthDto: UpdateAuthDto,
-		@CurrentUser() user: { userId: number; role: string },
+		@CurrentUser() user: JwtPayload,
 	) {
-		if (user.userId !== parseInt(id)) {
+		if (user.sub !== id) {
 			throw new ForbiddenException(
 				'You are not authorized to update this profile.',
 			);
@@ -118,11 +114,8 @@ export class AuthController {
 	}
 
 	@Delete(':id')
-	deleteAccount(
-		@Param('id') id: string,
-		@CurrentUser() user: { userId: number; role: string },
-	) {
-		if (user.userId !== parseInt(id)) {
+	deleteAccount(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+		if (user.sub !== id) {
 			throw new ForbiddenException(
 				'You are not authorized to delete this account.',
 			);
