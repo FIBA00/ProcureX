@@ -58,9 +58,9 @@ export class GetTendersHandler implements IQueryHandler<
 
 		const totalPages = Math.ceil(total / size);
 
-		// Count bids in one grouped query instead of N+1 lookups.
+		// Count bids per tender (skipped for suppliers — competitive info hidden).
 		const counts = new Map<string, number>();
-		if (rows.length > 0) {
+		if (rows.length > 0 && query.role !== UserRole.Supplier) {
 			const raw = await this.bids
 				.createQueryBuilder('bid')
 				.select('bid.tender_id', 'tenderId')
@@ -89,7 +89,8 @@ export class GetTendersHandler implements IQueryHandler<
 				closingAt: tender.closingAt.toISOString(),
 				expired: now.getTime() > closingAt.getTime(),
 				procurementOfficerId: tender.procurementOfficerId,
-				totalBids: counts.get(tender.id) ?? 0,
+				// Suppliers must not see competitive submission counts.
+				totalBids: query.role === UserRole.Supplier ? 0 : counts.get(tender.id) ?? 0,
 				createdAt: tender.createdAt.toISOString(),
 			};
 		});

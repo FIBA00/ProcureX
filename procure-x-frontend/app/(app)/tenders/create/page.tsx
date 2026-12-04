@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -25,6 +26,16 @@ function getLocalDateTimeValue() {
 
 export default function CreateTenderPage() {
 	const router = useRouter();
+	const currentUser = useCurrentUser();
+	const isOfficer =
+		currentUser?.role === "procurement_officer" ||
+		currentUser?.role === "admin";
+
+	if (!isOfficer) {
+		router.push("/tenders");
+		return null;
+	}
+
 	const [createTender] = useCreateTenderMutation();
 	const {
 		register,

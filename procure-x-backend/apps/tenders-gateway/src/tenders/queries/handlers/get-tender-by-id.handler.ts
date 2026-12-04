@@ -47,13 +47,19 @@ export class GetTenderByIdHandler implements IQueryHandler<
 			return null;
 		}
 
-		const [{ count }] = (await this.bids
-			.createQueryBuilder('bid')
-			.select('COUNT(*)', 'count')
-			.where('bid.tender_id = :tenderId', {
-				tenderId: tender.id,
-			})
-			.getRawMany()) ?? [{ count: '0' }];
+		// Suppliers must not see competitive submission counts.
+		const count =
+			query.role === UserRole.Supplier
+				? '0'
+				: (
+						await this.bids
+							.createQueryBuilder('bid')
+							.select('COUNT(*)', 'count')
+							.where('bid.tender_id = :tenderId', {
+								tenderId: tender.id,
+							})
+							.getRawMany()
+				  )?.[0]?.count ?? '0';
 
 		const now = new Date();
 
