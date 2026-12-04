@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
 	BadRequestException,
 	ConflictException,
@@ -86,10 +88,10 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 
 			// 6. Create escrow invoice record in billing DB (via FDW foreign table)
 			const escrowInvoice = manager.create(ForeignInvoicesEntity, {
+				id: crypto.randomUUID(),
 				tenderId: tender.id,
 				amount: tender.estimatedBudget,
 				status: 'ESCROW_LOCKED',
-				paidAt: null,
 			});
 			await manager.save(ForeignInvoicesEntity, escrowInvoice);
 
