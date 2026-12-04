@@ -87,6 +87,6 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 				estimateBudget: '500000.0000',
 			},
 		);
-		expect(mockEntityManager.save).toHaveBeenCalledTimes(2);
+		expect(mockEntityManager.save).toHaveBeenCalledTimes(3);
 	});
 });

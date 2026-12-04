@@ -31,12 +31,48 @@ export interface CreateTenderRequest {
 	referenceNumber: string;
 	estimatedBudget: string;
 	closingAt: string;
-	officeId: string;
 }
 
 export interface CreateTenderResponse {
 	id: string;
 	referenceNumber: string;
+}
+
+export interface TenderListItem {
+	id: string;
+	title: string;
+	referenceNumber: string;
+	estimatedBudget: string;
+	status: string;
+	closingAt: string;
+	expired: boolean;
+	procurementOfficerId: string;
+	totalBids: number;
+	createdAt: string;
+}
+
+export interface PaginatedTendersResponse {
+	items: TenderListItem[];
+	meta: {
+		page: number;
+		size: number;
+		total: number;
+		totalPages: number;
+	};
+}
+
+export interface TenderDetail {
+	id: string;
+	title: string;
+	referenceNumber: string;
+	estimatedBudget: string;
+	status: string;
+	closingAt: string;
+	expired: boolean;
+	procurementOfficerId: string;
+	totalBids: number;
+	createdAt: string;
+	updatedAt: string;
 }
 
 export interface TenderAnalyticsItem {
@@ -73,6 +109,30 @@ export const tendersApi = api.injectEndpoints({
 				body,
 			}),
 			invalidatesTags: ["Tenders", "Analytics"],
+		}),
+
+		// Live tender register. Unlike the analytics materialized view this
+		// reads the source table, so a tender appears immediately after create.
+		getTenders: builder.query<
+			PaginatedTendersResponse,
+			{ status?: string; page?: number; size?: number } | void
+		>({
+			query: ({ status, page = 1, size = 10 } = {}) => {
+				const params = new URLSearchParams();
+				if (status) params.set("status", status);
+				params.set("page", String(page));
+				params.set("size", String(size));
+				return `/tenders?${params.toString()}`;
+			},
+			providesTags: ["Tenders"],
+		}),
+
+		// Fetch a single tender by ID (source-of-truth read) for the details pane.
+		getTenderById: builder.query<TenderDetail, string>({
+			query: (tenderId) => `/tenders/${tenderId}`,
+			providesTags: (result, error, tenderId) => [
+				{ type: "Tenders", id: tenderId },
+			],
 		}),
 
 		// 1. CQRS read: Pre-computed Materialized view
@@ -117,7 +177,7 @@ export const tendersApi = api.injectEndpoints({
 				method: "POST",
 				body,
 			}),
-			invalidatesTags: ["Bids", "Analytics"],
+			invalidatesTags: ["Bids", "Analytics", { type: "Tenders" }],
 		}),
 
 		// 5. Database Federation: Cross-DB join with billing_db over FDW
@@ -130,6 +190,8 @@ export const tendersApi = api.injectEndpoints({
 
 export const {
 	useCreateTenderMutation,
+	useGetTendersQuery,
+	useGetTenderByIdQuery,
 	useGetTenderAnalyticsQuery,
 	usePublishTenderMutation,
 	useGetPresignedUrlMutation,

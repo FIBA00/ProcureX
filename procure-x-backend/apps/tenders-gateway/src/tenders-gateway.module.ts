@@ -25,8 +25,13 @@ import {
 import { ForeignInvoicesEntity } from './tenders/entities/foreign-invoice.entity.js';
 import { TenderAnalyticsViewEntity } from './tenders/entities/tender-analytics.view-entity.js';
 import { TenderEntity } from './tenders/entities/tender.entity.js';
+import { VendorEntity } from './vendor/entities/vendor.entity.js';
+import { VendorService } from './vendor/services/vendor.service.js';
+import { VendorsController } from './vendor/controllers/vendor.controller.js';
 import { GetTenderAnalyticsHandler } from './tenders/queries/handlers/get-tender-analytics.handler.js';
 import { GetTenderBillingHandler } from './tenders/queries/handlers/get-tender-billing.handler.js';
+import { GetTenderByIdHandler } from './tenders/queries/handlers/get-tender-by-id.handler.js';
+import { GetTendersHandler } from './tenders/queries/handlers/get-tenders.handler.js';
 import { ViewRefresherService } from './tenders/tasks/view-refresher.task.js';
 import { AuthModule } from './auth/auth.module.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
@@ -50,6 +55,7 @@ import { NotificationsService } from './notifications/notifications.service.js';
 			TechnicalEnvelopeEntity,
 			FinancialEnvelopeEntity,
 			TenderAnalyticsViewEntity,
+			VendorEntity,
 		]),
 		// Client proxies for billing rpc and rabbitmq producer
 		ClientsModule.register([
@@ -78,17 +84,20 @@ import { NotificationsService } from './notifications/notifications.service.js';
 			},
 		]),
 	],
-	controllers: [TendersGatewayController, NotificationsController],
+	controllers: [TendersGatewayController, NotificationsController, VendorsController],
 	providers: [
 		CreateTenderHandler,
 		SealBidHandler,
 		PublishTenderHandler,
 		GetTenderBillingHandler,
 		GetTenderAnalyticsHandler,
+		GetTenderByIdHandler,
+		GetTendersHandler,
 		OutboxRelayService,
 		ViewRefresherService,
 		TendersGatewayService,
 		NotificationsService,
+		VendorService,
 	],
 	exports: [TendersGatewayService],
 })

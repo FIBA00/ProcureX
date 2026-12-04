@@ -36,15 +36,26 @@ export default function TenderBillingPage({
 
 	return (
 		<section className="mx-auto w-full max-w-5xl space-y-6">
+			<nav className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+				<Link href="/dashboard" className="hover:text-foreground">
+					Home
+				</Link>
+				<span className="text-muted-foreground/50">/</span>
+				<Link href="/tenders" className="hover:text-foreground">
+					Tenders
+				</Link>
+				<span className="text-muted-foreground/50">/</span>
+				<span className="text-foreground">Billing</span>
+			</nav>
 			<header>
-				<p className="text-sm font-medium text-muted-foreground">
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Tenders / Billing
 				</p>
-				<h1 className="mt-1 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Billing details
 				</h1>
 				{tender && (
-					<p className="mt-1 text-muted-foreground">
+					<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 						{tender.referenceNumber} · {tender.tenderTitle}
 					</p>
 				)}

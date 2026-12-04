@@ -9,13 +9,13 @@ export default function VendorsPage() {
 	return (
 		<div className="flex min-h-[calc(100svh-8rem)] w-full min-w-0 flex-col gap-5">
 			<header>
-				<p className="text-sm font-medium text-muted-foreground">
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Marketplace / Partners
 				</p>
-				<h1 className="mt-1 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Vendors
 				</h1>
-				<p className="mt-1 text-muted-foreground">
+				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 					Manage vendor records and register new partners.
 				</p>
 			</header>

@@ -9,7 +9,7 @@ import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { normalizeApiError } from "@/lib/api-error";
+import { handleSubmitError } from "@/lib/handle-submit-error";
 import {
 	createTenderSchema,
 	type CreateTenderValues,
@@ -29,6 +29,7 @@ export default function CreateTenderPage() {
 	const {
 		register,
 		handleSubmit,
+		setError,
 		formState: { errors, isSubmitting },
 	} = useForm<CreateTenderValues>({
 		resolver: zodResolver(createTenderSchema),
@@ -37,7 +38,6 @@ export default function CreateTenderPage() {
 			referenceNumber: "",
 			estimatedBudget: undefined,
 			closingAt: "",
-			officeId: "",
 		},
 	});
 
@@ -48,7 +48,6 @@ export default function CreateTenderPage() {
 				referenceNumber: values.referenceNumber.trim(),
 				estimatedBudget: String(values.estimatedBudget),
 				closingAt: new Date(values.closingAt).toISOString(),
-				officeId: values.officeId.trim(),
 			}).unwrap();
 
 			toast.success(
@@ -56,7 +55,7 @@ export default function CreateTenderPage() {
 			);
 			router.push("/tenders");
 		} catch (error) {
-			toast.error(normalizeApiError(error).message);
+			handleSubmitError(error, { setError });
 		}
 	};
 
@@ -64,32 +63,28 @@ export default function CreateTenderPage() {
 		<section className="w-full space-y-6">
 			<header className="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<p className="text-sm font-medium text-muted-foreground">
-						Planning / Step 1 of 3
+					<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+						Planning · Step 1 of 3
 					</p>
-					<h1 className="mt-1 text-3xl font-semibold tracking-tight">
+					<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 						New requisition
 					</h1>
-					<p className="mt-1 text-muted-foreground">
+					<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 						Start a solicitation and save it privately as a draft.
 					</p>
 				</div>
-				<Link
-					href="/tenders"
-					className={buttonVariants({ variant: "outline" })}
-				>
-					Cancel
-				</Link>
-			</header>
+				</header>
 
 			<div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(18rem,0.8fr)]">
 				<form
 					onSubmit={handleSubmit(onSubmit)}
-					className="space-y-6 rounded-xl border bg-card p-5 sm:p-6"
+					className="space-y-6 rounded-xl border bg-card p-5 shadow-xs sm:p-6"
 					noValidate
 				>
 					<div>
-						<h2 className="font-semibold">Requisition details</h2>
+						<h2 className="text-base font-semibold">
+							Requisition details
+						</h2>
 						<p className="mt-1 text-sm text-muted-foreground">
 							Provide the solicitation details for the initial
 							draft.
@@ -128,19 +123,6 @@ export default function CreateTenderPage() {
 							</FieldError>
 						</Field>
 
-						<Field data-invalid={Boolean(errors.officeId)}>
-							<FieldLabel htmlFor="officeId">
-								Procurement office ID
-							</FieldLabel>
-							<Input
-								id="officeId"
-								placeholder="Office identifier"
-								aria-invalid={Boolean(errors.officeId)}
-								{...register("officeId")}
-							/>
-							<FieldError>{errors.officeId?.message}</FieldError>
-						</Field>
-
 						<Field data-invalid={Boolean(errors.estimatedBudget)}>
 							<FieldLabel htmlFor="estimatedBudget">
 								Estimated budget (ETB)
@@ -161,7 +143,10 @@ export default function CreateTenderPage() {
 							</FieldError>
 						</Field>
 
-						<Field data-invalid={Boolean(errors.closingAt)}>
+						<Field
+							data-invalid={Boolean(errors.closingAt)}
+							className="sm:col-span-2"
+						>
 							<FieldLabel htmlFor="closingAt">
 								Bid submission deadline
 							</FieldLabel>
@@ -181,20 +166,28 @@ export default function CreateTenderPage() {
 							This creates a private draft; it does not publish to
 							vendors.
 						</p>
-						<Button type="submit" disabled={isSubmitting}>
-							{isSubmitting
-								? "Creating draft..."
-								: "Create draft"}
-						</Button>
+						<div className="flex items-center gap-2 shrink-0">
+							<Link
+								href="/tenders"
+								className={buttonVariants({ variant: "outline" })}
+							>
+								Cancel
+							</Link>
+							<Button type="submit" disabled={isSubmitting}>
+								{isSubmitting
+									? "Creating draft..."
+									: "Create draft"}
+							</Button>
+						</div>
 					</div>
 				</form>
 
-				<aside className="space-y-5 rounded-xl border bg-card p-5 sm:p-6">
+				<aside className="space-y-5 rounded-xl border bg-card p-5 shadow-xs sm:p-6">
 					<div>
-						<p className="text-sm font-medium text-primary">
-							STEP 1 · REQUISITION
+						<p className="text-xs font-medium uppercase tracking-wider text-primary">
+							Step 1 · Requisition
 						</p>
-						<h2 className="mt-2 text-xl font-semibold">
+						<h2 className="mt-2 text-lg font-semibold">
 							Internal until you publish
 						</h2>
 						<p className="mt-2 text-sm leading-6 text-muted-foreground">

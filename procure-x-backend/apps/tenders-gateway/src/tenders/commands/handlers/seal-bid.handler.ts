@@ -14,7 +14,7 @@ import {
 	FinancialEnvelopeEntity,
 	TechnicalEnvelopeEntity,
 } from '../../entities/envelopes.entity.js';
-import { TenderEntity } from '../../entities/tender.entity.js';
+import { TenderEntity, TenderStatus } from '../../entities/tender.entity.js';
 import { SealBidCommand } from '../impl/tender.commands.js';
 
 @CommandHandler(SealBidCommand)
@@ -79,6 +79,10 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 				submissionHash: receiptHash,
 			});
 			const savedBid = await manager.save(BidEntity, bid);
+
+			// Transition tender to SEALED once a bid is submitted.
+			tender.status = TenderStatus.Sealed;
+			await manager.save(TenderEntity, tender);
 
 			// 7. Envelope 1: Technical Proposal
 			const techEnvelope = manager.create(TechnicalEnvelopeEntity, {

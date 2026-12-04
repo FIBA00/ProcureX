@@ -14,6 +14,7 @@ import {
 	OutboxEntity,
 	OutboxStatus,
 } from '../../../common/outbox/outbox.entity.js';
+import { ForeignInvoicesEntity } from '../../entities/foreign-invoice.entity.js';
 import { TenderEntity, TenderStatus } from '../../entities/tender.entity.js';
 import { PublisherTenderCommand } from '../impl/tender.commands.js';
 
@@ -83,7 +84,16 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 			tender.status = TenderStatus.Published;
 			await manager.save(TenderEntity, tender);
 
-			// 6. Transactional Outbox: Write event in SAME transaction (Zero dual-write loss)
+			// 6. Create escrow invoice record in billing DB (via FDW foreign table)
+			const escrowInvoice = manager.create(ForeignInvoicesEntity, {
+				tenderId: tender.id,
+				amount: tender.estimatedBudget,
+				status: 'ESCROW_LOCKED',
+				paidAt: null,
+			});
+			await manager.save(ForeignInvoicesEntity, escrowInvoice);
+
+			// 7. Transactional Outbox: Write event in SAME transaction (Zero dual-write loss)
 			const outboxEvent = manager.create(OutboxEntity, {
 				aggregateType: 'Tender',
 				aggregateId: tender.id,

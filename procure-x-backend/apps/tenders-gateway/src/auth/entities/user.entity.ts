@@ -6,6 +6,9 @@ export class User {
 	@PrimaryGeneratedColumn('uuid')
 	id!: string;
 
+	@Column({ type: 'varchar', length: 255 })
+	name!: string;
+
 	@Column({ unique: true })
 	email!: string;
 
@@ -19,10 +22,10 @@ export class User {
 	@Column({ select: false, nullable: true, type: 'timestamp' })
 	refreshTokenExpiresAt!: Date | null;
 
-	@Column({
+		@Column({
 		type: 'enum',
 		enum: UserRole,
-		default: UserRole.ProcurementOfficer,
+		default: UserRole.Supplier,
 	})
 	role!: UserRole;
 }

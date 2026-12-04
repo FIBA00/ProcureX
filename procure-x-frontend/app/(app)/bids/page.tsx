@@ -41,7 +41,7 @@ export default function BidsPage() {
 		return (
 			<section className="mx-auto w-full max-w-3xl space-y-4 rounded-xl border bg-card p-6">
 				<div>
-					<p className="text-sm font-medium text-muted-foreground">
+					<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 						Procurement
 					</p>
 					<h1 className="mt-1 text-2xl font-semibold">
@@ -66,13 +66,13 @@ export default function BidsPage() {
 	return (
 		<section className="w-full space-y-6">
 			<header>
-				<p className="text-sm font-medium text-muted-foreground">
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Procurement
 				</p>
-				<h1 className="mt-1 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Bids overview
 				</h1>
-				<p className="mt-1 text-muted-foreground">
+				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 					Review bid volumes across active tenders.
 				</p>
 			</header>

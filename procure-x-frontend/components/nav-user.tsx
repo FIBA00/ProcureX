@@ -25,8 +25,10 @@ export function NavUser({ user }: { user: CurrentUser }) {
 	const router = useRouter();
 	const { isMobile } = useSidebar();
 	const [logout] = useLogoutMutation();
-	const name = user.email ?? user.userId;
+	const name =
+		user.name?.trim() || user.email || user.userId || "Account";
 	const initials = name.slice(0, 2).toUpperCase();
+	const roleLabel = user.role.replace(/_/g, " ");
 
 	const handleLogout = async () => {
 		try {
@@ -59,8 +61,8 @@ export function NavUser({ user }: { user: CurrentUser }) {
 						</Avatar>
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-medium">{name}</span>
-							<span className="truncate text-xs text-muted-foreground">
-								{user.role}
+							<span className="truncate text-xs capitalize text-muted-foreground">
+								{roleLabel}
 							</span>
 						</div>
 						<ChevronsUpDown className="ml-auto size-4" />

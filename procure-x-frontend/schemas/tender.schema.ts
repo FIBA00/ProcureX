@@ -11,7 +11,6 @@ export const createTenderSchema = z
 			.number()
 			.positive("Enter a budget greater than zero."),
 		closingAt: z.string().min(1, "Choose a closing date and time."),
-		officeId: z.string().trim().min(1, "Enter the procurement office ID."),
 	})
 	.superRefine(({ closingAt }, context) => {
 		const closingTime = Date.parse(closingAt);

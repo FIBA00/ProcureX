@@ -103,7 +103,13 @@ export class AuthService {
 			}
 			throw error;
 		}
-		return { ...tokens, userId: user.id, role: user.role };
+		return {
+			...tokens,
+			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
 	}
 
 	async signup(dto: SignUpDto) {
@@ -118,32 +124,38 @@ export class AuthService {
 		}
 		const passwordHash = await bcrypt.hash(dto.password, 10);
 		const user = this.users.create({
+			name: dto.name.trim(),
 			email: dto.email,
 			passwordHash,
-			role: UserRole.ProcurementOfficer, // default role for new users
+			role: UserRole.Supplier, // default role for new users
 		});
-		// try {
-		// 	await this.users.save(user);
-		// 	const vendor = this.vendors.create({
-		// 		userId: user.id,
-		// 		legalCompanyName: dto.name,
-		// 	});
-		// 	await this.vendors.save(vendor);
-		// } catch (error) {
-		// 	if (
-		// 		error instanceof QueryFailedError &&
-		// 		(error as { code?: string }).code === '23505'
-		// 	) {
-		// 		throw new UnauthorizedException({
-		// 			code: 'EMAIL_ALREADY_EXISTS',
-		// 			message: 'Email already exists',
-		// 		});
-		// 	}
-		// 	throw error; // rethrow other errors
-		// }
+
+		// Persist first so the JWT payload gets the generated `id` as `sub`.
+		// Signing before save produced a token with no subject.
+		try {
+			await this.users.save(user);
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error as QueryFailedError & { driverError?: { code?: string } })
+					.driverError?.code === '23505'
+			) {
+				throw new UnauthorizedException({
+					code: 'EMAIL_ALREADY_EXISTS',
+					message: 'Email already exists',
+				});
+			}
+			throw error; // rethrow other errors
+		}
 
 		const tokens = await this.issueTokens(user);
-		return { ...tokens, userId: user.id, role: user.role };
+		return {
+			...tokens,
+			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
 	}
 
 	async refresh(refreshToken: string | undefined) {
@@ -207,6 +219,33 @@ export class AuthService {
 		return {
 			...(await this.issueTokens(user)),
 			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
+	}
+
+	/** @description Loads the authenticated user from the database. */
+	async getProfile(id: string | undefined) {
+		if (!id) {
+			throw new UnauthorizedException({
+				code: 'INVALID_TOKEN',
+				message: 'Please sign in again',
+			});
+		}
+
+		const user = await this.users.findOneBy({ id });
+		if (!user) {
+			throw new UnauthorizedException({
+				code: 'USER_NOT_FOUND',
+				message: 'Please sign in again',
+			});
+		}
+
+		return {
+			userId: user.id,
+			email: user.email,
+			name: user.name,
 			role: user.role,
 		};
 	}
@@ -239,6 +278,9 @@ export class AuthService {
 		}
 
 		const updates = updateAuthDto as unknown as Record<string, unknown>;
+		if (typeof updates.name === 'string' && updates.name.trim()) {
+			user.name = updates.name.trim();
+		}
 		if (typeof updates.email === 'string' && updates.email.trim()) {
 			user.email = updates.email.trim();
 		}
@@ -262,7 +304,12 @@ export class AuthService {
 			throw error;
 		}
 
-		return { userId: user.id, email: user.email, role: user.role };
+		return {
+			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
 	}
 
 	async deleteAccount(id: string) {

@@ -3,7 +3,8 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
-import { useAppSelector } from "@/store/hooks";
+import { useAppSelector, useAppDispatch } from "@/store/hooks";
+import { api } from "@/store/base-api";
 
 interface NotificationPayload {
 	title: string;
@@ -17,6 +18,7 @@ const apiBaseUrl = (
 
 export function NotificationListener() {
 	const token = useAppSelector((state) => state.auth.token);
+	const dispatch = useAppDispatch();
 
 	useEffect(() => {
 		if (!token) {
@@ -39,6 +41,9 @@ export function NotificationListener() {
 					throw new Error("Invalid notification payload");
 				}
 
+				// Invalidate the Notifications tag to refresh the bell
+				dispatch(api.util.invalidateTags(["Notifications"]));
+
 				if (event.type === "bid.sealed") {
 					toast.success(payload.title, {
 						description: payload.submissionHash
@@ -60,7 +65,7 @@ export function NotificationListener() {
 		return () => {
 			stream.close();
 		};
-	}, [token]);
+	}, [token, dispatch]);
 
 	return null;
 }

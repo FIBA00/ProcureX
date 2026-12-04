@@ -12,18 +12,14 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { loginSchema, LoginValues } from "@/schemas/auth.schema";
-import { ApiErrorAlertDialog } from "./api-error-alert-dialog";
 import { useLoginMutation } from "@/store/features/auth/auth-api";
 import { handleSubmitError } from "@/lib/handle-submit-error";
-import { ApiErrorBody } from "@/lib/api-error";
 import { cn } from "cn";
 
 export default function LoginForm() {
 	const router = useRouter();
 	const searchParams = useSearchParams();
 	const [showPassword, setShowPassword] = useState(false);
-	const [, setApiError] = useState<ApiErrorBody | null>(null);
-	const [dialogError, setDialogError] = useState<ApiErrorBody | null>(null);
 	const [login] = useLoginMutation();
 
 	const {
@@ -47,7 +43,6 @@ export default function LoginForm() {
 
 	const onSubmit = async (data: LoginValues) => {
 		try {
-			setApiError(null);
 			await login(data).unwrap();
 			toast.success("Login successful");
 			const next = searchParams.get("next");
@@ -60,15 +55,15 @@ export default function LoginForm() {
 		} catch (error) {
 			handleSubmitError(error, {
 				setError,
-				onBlockingError: setDialogError,
+				codeToField: { INVALID_CREDENTIALS: "password" },
 			});
 		}
 	};
 
 	return (
-		<div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-lg sm:p-8">
+		<div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
 			<div className="mb-6 space-y-1.5">
-				<h1 className="text-2xl font-bold tracking-tight text-foreground">
+				<h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
 					Login
 				</h1>
 				<p className="text-sm text-muted-foreground">
@@ -79,7 +74,7 @@ export default function LoginForm() {
 			<form
 				onSubmit={handleSubmit(onSubmit)}
 				noValidate
-				className="space-y-4"
+				className="space-y-5"
 			>
 				<Controller
 					control={control}
@@ -90,8 +85,7 @@ export default function LoginForm() {
 							<Input
 								id={field.name}
 								type="email"
-								placeholder="Enter your email"
-								className="rounded-2xl"
+								placeholder="you@company.com"
 								{...field}
 							/>
 							<FieldError>{fieldState.error?.message}</FieldError>
@@ -113,7 +107,7 @@ export default function LoginForm() {
 									type={showPassword ? "text" : "password"}
 									placeholder="Enter your password"
 									className={cn(
-										"pr-16  transition-colors",
+										"pr-16 transition-colors",
 										isPasswordLengthValid &&
 											"border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
 									)}
@@ -153,12 +147,12 @@ export default function LoginForm() {
 				<Button
 					type="submit"
 					disabled={isSubmitting}
-					className="w-full mt-2 hover:scale-105 transition-transform hover:font-2xl"
+					className="w-full"
 				>
 					{isSubmitting ? "Logging in..." : "Login"}
 				</Button>
 
-				<div className="flex items-center justify-between border-t border-border pt-4 text-sm text-muted-foreground">
+				<div className="flex items-center justify-between border-t border-border pt-5 text-sm text-muted-foreground">
 					<span>Don&apos;t have an account?</span>
 					<Link
 						href="/signup"
@@ -171,11 +165,6 @@ export default function LoginForm() {
 					</Link>
 				</div>
 			</form>
-
-			<ApiErrorAlertDialog
-				error={dialogError}
-				onClose={() => setDialogError(null)}
-			/>
 		</div>
 	);
 }

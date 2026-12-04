@@ -4,7 +4,11 @@ import { use } from "react";
 import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
-import { useGetTenderAnalyticsQuery } from "@/store/features/tenders/tenders-api";
+import { BidSubmissionVault } from "@/components/BidSubmissionVault";
+import {
+	useGetTenderByIdQuery,
+	useGetTenderBillingQuery,
+} from "@/store/features/tenders/tenders-api";
 
 function formatAmount(value: string) {
 	const amount = Number(value);
@@ -22,16 +26,27 @@ export default function TenderDetailsPage({
 	params: Promise<{ id: string }>;
 }) {
 	const { id } = use(params);
-	const { data: tenders, isLoading, isError } = useGetTenderAnalyticsQuery();
-	const tender = tenders?.find((item) => item.tenderId === id);
+	const { data: detail, isLoading, isError } = useGetTenderByIdQuery(id);
+	const tender = detail ?? null;
 
 	return (
 		<section className="mx-auto w-full max-w-5xl space-y-6">
+			<nav className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+				<Link href="/dashboard" className="hover:text-foreground">
+					Home
+				</Link>
+				<span className="text-muted-foreground/50">/</span>
+				<Link href="/tenders" className="hover:text-foreground">
+					Tenders
+				</Link>
+				<span className="text-muted-foreground/50">/</span>
+				<span className="text-foreground">Tender details</span>
+			</nav>
 			<header>
-				<p className="text-sm font-medium text-muted-foreground">
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Tenders / Details
 				</p>
-				<h1 className="mt-1 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Tender details
 				</h1>
 			</header>
@@ -63,11 +78,23 @@ export default function TenderDetailsPage({
 									{tender.referenceNumber}
 								</p>
 								<h2 className="mt-1 text-xl font-semibold">
-									{tender.tenderTitle}
+									{tender.title}
 								</h2>
 							</div>
-							<span className="rounded-full bg-primary/10 px-3 py-1 text-sm font-medium text-primary">
-								{tender.tenderStatus}
+							<span
+								className={`rounded-full px-3 py-1 text-sm font-medium ${
+									tender.expired
+										? "bg-destructive/10 text-destructive"
+										: tender.status.toUpperCase() === "SEALED"
+										? "bg-cyan/10 text-cyan"
+										: tender.status.toUpperCase() === "DRAFT"
+										? "bg-muted text-muted-foreground"
+										: tender.status.toUpperCase() === "PUBLISHED"
+										? "bg-green/10 text-green"
+										: "bg-amber/10 text-amber"
+								}`}
+							>
+								{tender.expired ? "Expired" : tender.status}
 							</span>
 						</div>
 						<dl className="mt-6 grid gap-5 border-t pt-5 sm:grid-cols-3">
@@ -98,8 +125,24 @@ export default function TenderDetailsPage({
 						</dl>
 					</div>
 
+					{tender.status.toUpperCase() === "PUBLISHED" && (
+						<div className="rounded-xl border bg-card p-5 sm:p-6">
+							<h2 className="text-base font-semibold mb-4">
+								Seal your bid
+							</h2>
+							{tender.expired ? (
+								<div className="rounded-md border border-destructive/50 bg-destructive/50 px-3 py-2 text-xs text-destructive">
+									This tender&apos;s bidding deadline has
+									passed. Upload and sealing are disabled.
+								</div>
+							) : (
+								<BidSubmissionVault tenderId={tender.id} />
+							)}
+						</div>
+					)}
+
 					<Link
-						href={`/tenders/${tender.tenderId}/billing`}
+						href={`/tenders/${tender.id}/billing`}
 						className={buttonVariants({ variant: "outline" })}
 					>
 						View billing

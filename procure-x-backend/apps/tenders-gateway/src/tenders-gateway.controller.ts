@@ -28,6 +28,8 @@ import { GetPresignedUrlDto } from './tenders/dto/get-presigned-url.dto.js';
 import { SealBidDto } from './tenders/dto/seal-bid.dto.js';
 import { GetTenderAnalyticsQuery } from './tenders/queries/impl/get-tender-analytics.query.js';
 import { GetTenderBillingQuery } from './tenders/queries/impl/get-tender-billing.query.js';
+import { GetTenderByIdQuery } from './tenders/queries/impl/get-tender-by-id.query.js';
+import { GetTendersQuery } from './tenders/queries/impl/get-tenders.query.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
 import { Public } from './auth/decorators/public.decorator.js';
 
@@ -122,7 +124,38 @@ export class TendersGatewayController {
 		return this.queryBus.execute(new GetTenderBillingQuery(tenderId));
 	}
 
+	// 6. CQRS Read: live tender register (source of truth, unlike the
+	// eventually-consistent analytics materialized view).
 	@Get()
+	async listTenders(
+		@CurrentUser() user: JwtPayload,
+		@Query('status') status?: string,
+		@Query('page') page?: string,
+		@Query('size') size?: string,
+	) {
+		return this.queryBus.execute(
+			new GetTendersQuery(
+				user.sub,
+				user.role,
+				status,
+				page ? parseInt(page, 10) : 1,
+				size ? parseInt(size, 10) : 10,
+			),
+		);
+	}
+
+	// Fetch a single tender by ID (source-of-truth read).
+	@Get(':id')
+	async getTenderById(
+		@Param('id', ParseUUIDPipe) id: string,
+		@CurrentUser() user: JwtPayload,
+	) {
+		return this.queryBus.execute(
+			new GetTenderByIdQuery(id, user.sub, user.role),
+		);
+	}
+
+	@Get('health')
 	@Public()
 	getHello(): string {
 		return this.tendersGatewayService.getHello();

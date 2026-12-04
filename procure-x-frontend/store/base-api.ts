@@ -5,8 +5,9 @@ import {
 	type FetchArgs,
 	type FetchBaseQueryError,
 } from "@reduxjs/toolkit/query/react";
-import { logout } from "./features/auth/auth-slice";
+import { logout, setCredentials } from "./features/auth/auth-slice";
 import type { RootState } from "./store";
+import type { RefreshResponse } from "@/types/auth";
 
 // One list of tags for the whole app. "as const" makes each string a literal type.
 export const TAG_TYPES = ["Bid", "Vendor", "Me"] as const;
@@ -50,6 +51,16 @@ const baseQueryWithAuth: BaseQueryFn<
 		);
 
 		if (refreshResult.data) {
+			// Keep Redux/localStorage in sync with the rotated access token.
+			// Otherwise the retry would send the expired Bearer token again and
+			// the backend (which prefers the Authorization header) would 401.
+			const refreshed = refreshResult.data as RefreshResponse;
+			api.dispatch(
+				setCredentials({
+					user: refreshed.user,
+					token: refreshed.accessToken,
+				}),
+			);
 			return await rawBaseQuery(args, api, extraOptions);
 		}
 
@@ -71,6 +82,7 @@ export const api = createApi({
 		"Tenders",
 		"Analytics",
 		"Billing",
+		"Notifications",
 	],
 	endpoints: () => ({}),
 });

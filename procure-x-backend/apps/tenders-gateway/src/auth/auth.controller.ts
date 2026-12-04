@@ -40,11 +40,11 @@ export class AuthController {
 		@Body() dto: SignUpDto,
 		@Res({ passthrough: true }) res: Response,
 	) {
-		const { accessToken, refreshToken, userId, role } =
+		const { accessToken, refreshToken, userId, email, name, role } =
 			await this.auth.signup(dto);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, refreshToken);
-		return { accessToken, user: { userId, role } };
+		return { accessToken, user: { userId, email, name, role } };
 	}
 
 	@Public()
@@ -54,11 +54,11 @@ export class AuthController {
 		@Body() dto: LoginDto,
 		@Res({ passthrough: true }) res: Response,
 	) {
-		const { accessToken, refreshToken, userId, role } =
+		const { accessToken, refreshToken, userId, email, name, role } =
 			await this.auth.login(dto.email, dto.password);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, refreshToken);
-		return { accessToken, user: { userId, role } };
+		return { accessToken, user: { userId, email, name, role } };
 	}
 
 	@Public()
@@ -73,11 +73,13 @@ export class AuthController {
 			accessToken,
 			refreshToken: nextRefreshToken,
 			userId,
+			email,
+			name,
 			role,
 		} = await this.auth.refresh(refreshToken);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, nextRefreshToken);
-		return { accessToken, user: { userId, role } };
+		return { accessToken, user: { userId, email, name, role } };
 	}
 
 	@Public()
@@ -95,8 +97,11 @@ export class AuthController {
 
 	@Get('me')
 	@HttpCode(200)
-	me(@CurrentUser() user: JwtPayload) {
-		return { message: 'User retrieved successfully', user };
+	async me(@CurrentUser() user: JwtPayload) {
+		return {
+			message: 'User retrieved successfully',
+			user: await this.auth.getProfile(user?.sub),
+		};
 	}
 
 	@Patch(':id')

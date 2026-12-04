@@ -9,7 +9,7 @@ import { FullScreenLoader } from "@/components/FullScreenLoader";
 import "./globals.css";
 
 export const metadata: Metadata = {
-	title: "Perago",
+	title: "ProcureX",
 	description: "Procurement workspace for tenders, bids, and vendors.",
 };
 

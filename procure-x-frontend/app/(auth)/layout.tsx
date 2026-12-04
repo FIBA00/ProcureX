@@ -17,8 +17,8 @@ export default function AuthLayout({
 			<div className="relative grid w-full max-w-6xl items-center gap-8 md:grid-cols-[minmax(0,1fr)_minmax(24rem,28rem)] md:gap-12 lg:gap-20">
 				<section className="mx-auto w-full max-w-md text-center md:mx-0 md:text-left motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-bottom-4 motion-safe:duration-700">
 					<div
-						aria-label="Perago"
-						className="mx-auto flex size-20 items-center justify-center rounded-3xl bg-primary text-4xl font-bold tracking-tight text-primary-foreground shadow-lg md:mx-0"
+						aria-label="ProcureX"
+						className="mx-auto flex size-20 items-center justify-center rounded-2xl bg-primary text-4xl font-bold tracking-tight text-primary-foreground shadow-lg md:mx-0"
 					>
 						Px
 					</div>

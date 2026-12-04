@@ -26,9 +26,6 @@
   "files": [],
   "references": [
     {
-      "path": "./apps/procure-x/tsconfig.app.json"
-    },
-    {
       "path": "./apps/tenders-gateway/tsconfig.app.json"
     },
     {

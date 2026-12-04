@@ -8,13 +8,13 @@ export default function AnalyticsPage() {
 	return (
 		<section className="mx-auto w-full max-w-6xl space-y-6">
 			<div>
-				<p className="text-sm font-medium text-muted-foreground">
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Procurement overview
 				</p>
-				<h1 className="mt-2 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Analytics
 				</h1>
-				<p className="mt-2 text-muted-foreground">
+				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 					Review tender activity and submitted bids.
 				</p>
 			</div>

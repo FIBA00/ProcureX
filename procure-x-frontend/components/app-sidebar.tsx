@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
 	BarChart3,
 	Building2,
-	ClipboardList,
 	FileText,
 	LayoutDashboard,
 	ShoppingBasket,
@@ -26,11 +25,6 @@ import {
 
 const navigation = [
 	{ title: "Dashboard", url: "/dashboard", icon: <LayoutDashboard /> },
-	{
-		title: "New requisition",
-		url: "/tenders/create",
-		icon: <ClipboardList />,
-	},
 	{ title: "Tenders", url: "/tenders", icon: <ShoppingBasket /> },
 	{ title: "Bids", url: "/bids", icon: <FileText /> },
 	{ title: "Vendors", url: "/vendors", icon: <Building2 /> },

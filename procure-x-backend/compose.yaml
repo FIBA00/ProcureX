@@ -68,6 +68,8 @@ services:
     container_name: procurex-minio-createbuckets
     env_file:
       - ./compose-env/minio-init.env
+    volumes:
+      - ./compose-env/cors.json:/tmp/cors.json:ro
     depends_on:
       minio:
         condition: service_healthy
@@ -79,6 +81,9 @@ services:
         rc alias set myminio http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD"
         rc bucket create "myminio/$$MINIO_INVOICE_BUCKET" --ignore-existing
         rc bucket create "myminio/$$MINIO_NOTIFICATION_BUCKET" --ignore-existing
+        # Enable CORS so the frontend (localhost:3000) can PUT objects directly
+        rc cors set myminio/$$MINIO_INVOICE_BUCKET /tmp/cors.json
+        rc cors set myminio/$$MINIO_NOTIFICATION_BUCKET /tmp/cors.json
 
 volumes:
   tenders_db_data:

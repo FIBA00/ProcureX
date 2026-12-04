@@ -4,7 +4,11 @@ import {
 	setCredentials,
 	setUser,
 } from "@/store/features/auth/auth-slice";
-import type { LoginResponse, MeResponse } from "@/types/auth";
+import type {
+	LoginResponse,
+	MeApiResponse,
+	MeResponse,
+} from "@/types/auth";
 import { RegisterValues, type LoginValues } from "@/schemas/auth.schema";
 import type { AppDispatch } from "@/store/store";
 
@@ -57,13 +61,24 @@ export const authApi = api.injectEndpoints({
 
 		getMe: build.query<MeResponse, void>({
 			query: () => ({ url: "/auth/me", method: "GET" }),
+			// /auth/me returns the database user; fall back to the JWT `sub`
+			// so tokens issued before that change keep working.
+			transformResponse: (response: MeApiResponse): MeResponse => ({
+				user: {
+					userId: response.user.userId ?? response.user.sub ?? "",
+					role: response.user.role,
+					email: response.user.email ?? null,
+					name: response.user.name ?? null,
+				},
+			}),
 			providesTags: ["Me"],
 			async onQueryStarted(_arg, { dispatch, queryFulfilled }) {
 				try {
 					const { data } = await queryFulfilled;
 					dispatch(setUser(data.user));
 				} catch {
-					dispatch(logout());
+					// The base query already refreshes and clears the session on a
+					// real 401. A network blip must not sign the user out.
 				}
 			},
 		}),

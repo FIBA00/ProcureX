@@ -1,4 +1,4 @@
-import { Controller, Sse, UseGuards } from '@nestjs/common';
+import { Controller, Get, Sse, UseGuards } from '@nestjs/common';
 
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import type { JwtPayload } from '../auth/auth.types.js';
@@ -9,6 +9,11 @@ import { NotificationsService } from './notifications.service.js';
 @UseGuards(JwtAuthGuard)
 export class NotificationsController {
 	constructor(private readonly notificationsService: NotificationsService) {}
+
+	@Get()
+	list(@CurrentUser() user: JwtPayload) {
+		return this.notificationsService.listForUser(user.sub);
+	}
 
 	@Sse('stream')
 	stream(@CurrentUser() user: JwtPayload) {

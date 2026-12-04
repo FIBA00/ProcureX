@@ -10,7 +10,7 @@ export default function About() {
 						Thoughtful products for everyday life.
 					</h1>
 					<p className="mt-6 text-lg leading-8 text-muted-foreground">
-						Perago makes procurement easier to navigate. We bring
+						ProcureX makes procurement easier to navigate. We bring
 						opportunities, proposals, and vendor relationships
 						together in one dependable workspace.
 					</p>
