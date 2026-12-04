@@ -92,6 +92,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 				tenderId: tender.id,
 				amount: tender.estimatedBudget,
 				status: 'ESCROW_LOCKED',
+				createdAt: new Date(),
 			});
 			await manager.save(ForeignInvoicesEntity, escrowInvoice);
 
