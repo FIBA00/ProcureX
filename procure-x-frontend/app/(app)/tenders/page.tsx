@@ -516,11 +516,20 @@ export default function TendersPage() {
 							</span>
 						</div>
 
-						<dl className="grid gap-5 text-sm sm:grid-cols-3">
-							<div>
-								<dt className="text-xs text-muted-foreground">
-									Estimated budget
-								</dt>
+									<Link
+										href={`/tenders/${selected.id}`}
+										className={buttonVariants({
+											variant: "default",
+										})}
+									>
+										Back to tender
+									</Link>
+
+									<dl className="grid gap-5 text-sm sm:grid-cols-3">
+										<div>
+											<dt className="text-xs text-muted-foreground">
+												Estimated budget
+											</dt>
 								<dd className="mt-1 font-medium">
 									{formatBudget(selected.estimatedBudget)}
 								</dd>
@@ -821,10 +830,10 @@ export default function TendersPage() {
 									<Link
 										href={`/tenders/${selected.id}`}
 										className={buttonVariants({
-											variant: "outline",
+											variant: "default",
 										})}
 									>
-										View full details
+										Back to tender
 									</Link>
 
 									<dl className="grid gap-5 text-sm sm:grid-cols-3">
