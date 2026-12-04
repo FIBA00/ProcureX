@@ -1,15 +1,24 @@
 {
   "$schema": "https://json.schemastore.org/nest-cli",
   "collection": "@nestjs/schematics",
-  "sourceRoot": "apps/procure-x/src",
+  "sourceRoot": "apps/tenders-gateway/src",
   "compilerOptions": {
     "deleteOutDir": true,
     "builder": "rspack",
-    "tsConfigPath": "apps/procure-x/tsconfig.app.json"
+    "tsConfigPath": "apps/tenders-gateway/tsconfig.app.json"
   },
   "monorepo": true,
-  "root": "apps/procure-x",
+  "root": "apps/tenders-gateway",
   "projects": {
+    "auth-service": {
+      "type": "application",
+      "root": "apps/auth-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/auth-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/auth-service/tsconfig.app.json"
+      }
+    },
     "billing-service": {
       "type": "application",
       "root": "apps/billing-service",
@@ -28,13 +37,13 @@
         "tsConfigPath": "apps/notification-worker/tsconfig.app.json"
       }
     },
-    "procure-x": {
+    "tenders-service": {
       "type": "application",
-      "root": "apps/procure-x",
+      "root": "apps/tenders-service",
       "entryFile": "main",
-      "sourceRoot": "apps/procure-x/src",
+      "sourceRoot": "apps/tenders-service/src",
       "compilerOptions": {
-        "tsConfigPath": "apps/procure-x/tsconfig.app.json"
+        "tsConfigPath": "apps/tenders-service/tsconfig.app.json"
       }
     },
     "tenders-gateway": {

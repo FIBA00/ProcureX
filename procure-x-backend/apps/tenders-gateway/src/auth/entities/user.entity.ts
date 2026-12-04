@@ -3,7 +3,7 @@ import { UserRole } from '../enums/user-roles.enum.js';
 
 @Entity('users')
 export class User {
-	@PrimaryGeneratedColumn('uuid')
+	@PrimaryGeneratedColumn('uuid')                                                         
 	id!: string;
 
 	@Column({ type: 'varchar', length: 255 })

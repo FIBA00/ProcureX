@@ -1,6 +1,3 @@
-Here is the complete, end-to-end architectural walkthrough of the **ProcureX** platform—explained entirely conceptually with **no code**, tracing how a request flows from authentication through microservice transports, background event queues, cloud storage, and database engines.
-
----
 
 # ProcureX End-to-End Architectural Walkthrough
 

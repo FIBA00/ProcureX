@@ -308,6 +308,11 @@ The repository’s unit test command had existing sample/controller failures (st
 
 ## 13. Creating migrations and handling Docker database volumes
 
+For the step-by-step workflow—including what to edit first for a new column,
+exact commands, safe non-null/backfill changes, and how to verify the result—see
+the separate [Database Migration Guide](./migration-guide.md). The notes below
+capture the Docker-volume and existing-project-specific gotchas.
+
 ### Do not use `down -v` for a normal restart
 
 From `procure-x-backend/`:

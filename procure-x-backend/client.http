@@ -39,8 +39,8 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 {
-  "email": "abel.officer@perago.test",
-  "password": "ChangeMe123!"
+  "email": "johnsnow@gmail.com",
+  "password": "1234fraol"
 }
 
 ### 1.3 Create a draft tender — ID is reused by later requests

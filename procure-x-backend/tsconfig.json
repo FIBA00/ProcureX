@@ -26,6 +26,9 @@
   "files": [],
   "references": [
     {
+      "path": "./apps/auth-service/tsconfig.app.json"
+    },
+    {
       "path": "./apps/tenders-gateway/tsconfig.app.json"
     },
     {
@@ -33,6 +36,9 @@
     },
     {
       "path": "./apps/billing-service/tsconfig.app.json"
+    },
+    {
+      "path": "./apps/tenders-service/tsconfig.app.json"
     },
     {
       "path": "./tsconfig.spec.json"

@@ -22,7 +22,7 @@ export class GetMyBidsHandler implements IQueryHandler<
 			.createQueryBuilder('bid')
 			.leftJoinAndSelect('bid.tenderId', 'tender');
 
-		// Suppliers only ever see their own bids — never another vendor's.
+		// Suppliers only ever .,see their own bids — never another vendor's.
 		if (query.role === UserRole.Supplier) {
 			builder.andWhere('bid.supplier_id = :supplierId', {
 				supplierId: query.userId,

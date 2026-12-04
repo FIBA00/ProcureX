@@ -49,6 +49,23 @@ The MinIO initializer creates the configured buckets after MinIO is healthy.
 Service env files are local-only; update the matching files together when changing
 credentials shared between MinIO and its initializer.
 
+## Backend applications
+
+The Nest monorepo has one application per deployable service:
+
+| Application | Folder | Run command | Current responsibility |
+|---|---|---|---|
+| Auth service | `apps/auth-service` | `pnpm run start:auth-service` | Service entrypoint; auth domain still runs in the gateway during migration |
+| Billing service | `apps/billing-service` | `pnpm run start:billing-service` | Billing RPC and invoice persistence |
+| Notification worker | `apps/notification-worker` | `pnpm run start:notification-worker` | RabbitMQ notification event consumer |
+| Tenders service | `apps/tenders-service` | `pnpm run start:tenders-service` | Service entrypoint; tender domain still runs in the gateway during migration |
+| Gateway | `apps/tenders-gateway` | `pnpm run start:tenders-gateway` | Current HTTP API, including existing auth and tender routes |
+
+Auth and tenders have independent Nest application folders and can be started,
+built, and developed separately. Their domain modules have not yet been moved
+out of the existing gateway; moving them requires replacing the gateway's
+direct module/database coupling with service-to-service contracts.
+
 ## Compile and run the project
 
 ```bash

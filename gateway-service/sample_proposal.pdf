@@ -1,0 +1,64 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< >>
+stream
+BT
+/F1 11 Tf
+50 790 Td
+(TENDER PROPOSAL) Tj
+0 -24 Td
+(Submitted to: [Procuring Entity]) Tj
+0 -18 Td
+(Tender: [Tender Title / Reference]) Tj
+0 -18 Td
+(Submitted by: [Company Name]) Tj
+0 -18 Td
+(Date: [Date]) Tj
+0 -30 Td
+(1. Executive Summary) Tj
+0 -16 Td
+([Company Name] is pleased to submit this proposal for [Tender Title].) Tj
+0 -16 Td
+(We confirm our capacity to deliver the requested goods, works or services.) Tj
+0 -24 Td
+(2. Technical Approach) Tj
+0 -16 Td
+(We will follow the tender specifications, an agreed delivery schedule, and) Tj
+0 -16 Td
+(documented quality checks. A project lead will coordinate delivery and reporting.) Tj
+0 -24 Td
+(3. Delivery and Support) Tj
+0 -16 Td
+(Delivery: [Timeline and location]. Support: [Warranty / service commitment].) Tj
+0 -24 Td
+(4. Commercial Offer) Tj
+0 -16 Td
+(Total price: [Currency and amount], inclusive of applicable taxes and costs.) Tj
+0 -24 Td
+(5. Compliance and Validity) Tj
+0 -16 Td
+(We accept the tender terms, subject to the attached declarations and evidence.) Tj
+0 -16 Td
+(This offer remains valid for [number] days from the submission deadline.) Tj
+0 -24 Td
+(Authorized signatory: [Name, title, signature, date]) Tj
+ET
+endstream
+endobj
+trailer
+<< /Root 1 0 R >>
+startxref
+0
+%%EOF
