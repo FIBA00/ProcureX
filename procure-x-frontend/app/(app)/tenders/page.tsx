@@ -818,6 +818,15 @@ export default function TendersPage() {
 										</span>
 									</div>
 
+									<Link
+										href={`/tenders/${selected.id}`}
+										className={buttonVariants({
+											variant: "outline",
+										})}
+									>
+										View full details
+									</Link>
+
 									<dl className="grid gap-5 text-sm sm:grid-cols-3">
 										<div>
 											<dt className="text-xs text-muted-foreground">
