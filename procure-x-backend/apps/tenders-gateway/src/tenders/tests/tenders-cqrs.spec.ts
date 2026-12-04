@@ -34,7 +34,11 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 				.fn()
 				.mockImplementation((cb) => cb(mockEntityManager)),
 		};
-		handler = new PublishTenderHandler(mockDataSource, mockBillingClient);
+		handler = new PublishTenderHandler(
+			mockDataSource,
+			{ refreshTenderAnalytics: vi.fn() },
+			mockBillingClient,
+		);
 	});
 
 	it('should reject publishing if tender is not in DRAFT status', async () => {

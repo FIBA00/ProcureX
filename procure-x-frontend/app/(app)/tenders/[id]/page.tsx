@@ -98,9 +98,9 @@ export default function TenderDetailsPage({
 					<div className="flex items-center gap-2 shrink-0">
 						<Link
 							href="/tenders"
-							className={buttonVariants({ variant: "outline" })}
+							className={buttonVariants()}
 						>
-							&lt; Back to tenders
+							Back to tenders
 						</Link>
 					</div>
 					<div className="rounded-xl border bg-card p-5 sm:p-6">

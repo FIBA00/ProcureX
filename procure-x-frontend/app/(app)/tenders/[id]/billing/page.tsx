@@ -84,9 +84,9 @@ export default function TenderBillingPage({
 					<div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
 						<Link
 							href="/tenders"
-							className={buttonVariants({ variant: "outline" })}
+							className={buttonVariants()}
 						>
-							&lt; Back
+							Back
 						</Link>
 						<Link
 							href={`/tenders/${id}`}

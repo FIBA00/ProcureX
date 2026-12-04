@@ -34,10 +34,13 @@ describe('SealBidHandler', () => {
 					: value,
 			),
 		};
-		handler = new SealBidHandler({
-			transaction: (callback: (entityManager: any) => Promise<unknown>) =>
-				callback(manager),
-		} as any);
+		handler = new SealBidHandler(
+			{
+				transaction: (callback: (entityManager: any) => Promise<unknown>) =>
+					callback(manager),
+			} as any,
+			{ refreshTenderAnalytics: vi.fn() },
+		);
 	});
 
 	it('maps the encrypted financial request value to the entity column', async () => {

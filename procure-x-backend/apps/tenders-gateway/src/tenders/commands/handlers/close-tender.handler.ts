@@ -2,12 +2,16 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { CommandHandler, type ICommandHandler } from '@nestjs/cqrs';
 import { DataSource } from 'typeorm';
 
+import { ViewRefresherService } from '../../../tenders/tasks/view-refresher.task.js';
 import { TenderEntity, TenderStatus } from '../../entities/tender.entity.js';
 import { CloseTenderCommand } from '../impl/tender.commands.js';
 
 @CommandHandler(CloseTenderCommand)
 export class CloseTenderHandler implements ICommandHandler<CloseTenderCommand> {
-	constructor(private readonly dataSource: DataSource) {}
+	constructor(
+		private readonly dataSource: DataSource,
+		private readonly viewRefresher: ViewRefresherService,
+	) {}
 
 	async execute(command: CloseTenderCommand) {
 		const { tenderId, officerId } = command;
@@ -30,6 +34,7 @@ export class CloseTenderHandler implements ICommandHandler<CloseTenderCommand> {
 
 			tender.status = TenderStatus.Sealed;
 			await manager.save(TenderEntity, tender);
+			await this.viewRefresher.refreshTenderAnalytics();
 
 			return {
 				tenderId: tender.id,

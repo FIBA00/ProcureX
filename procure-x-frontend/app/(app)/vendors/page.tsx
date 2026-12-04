@@ -94,12 +94,15 @@ export default function VendorsPage() {
 									className="rounded-lg border bg-background px-4 py-3"
 								>
 									<p className="truncate font-medium">
-										{vendor.legalCompanyName ??
-											vendor.fullName}
+										{vendor.name ?? vendor.email}
 									</p>
 									<div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
 										<span>{vendor.email}</span>
-										<span>{vendor.phoneNumber}</span>
+										<span>
+											{vendor.label === "vendor"
+												? "Vendor"
+												: "Officer"}
+										</span>
 									</div>
 								</li>
 							))}

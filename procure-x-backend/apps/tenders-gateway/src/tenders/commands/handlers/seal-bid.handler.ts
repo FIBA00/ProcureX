@@ -9,6 +9,7 @@ import {
 	OutboxEntity,
 	OutboxStatus,
 } from '../../../common/outbox/outbox.entity.js';
+import { ViewRefresherService } from '../../../tenders/tasks/view-refresher.task.js';
 import { BidEntity, BidStatus } from '../../entities/bid.entity.js';
 import {
 	FinancialEnvelopeEntity,
@@ -19,7 +20,10 @@ import { SealBidCommand } from '../impl/tender.commands.js';
 
 @CommandHandler(SealBidCommand)
 export class SealBidHandler implements ICommandHandler<SealBidCommand> {
-	constructor(private readonly dataSource: DataSource) {}
+	constructor(
+		private readonly dataSource: DataSource,
+		private readonly viewRefresher: ViewRefresherService,
+	) {}
 	async execute(command: SealBidCommand) {
 		const {
 			tenderId,
@@ -115,6 +119,7 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 			});
 
 			await manager.save(OutboxEntity, outboxEvent);
+			await this.viewRefresher.refreshTenderAnalytics();
 			return {
 				bidId: savedBid.id,
 				submisssionHash: receiptHash,

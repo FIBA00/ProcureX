@@ -9,6 +9,7 @@ import {
 } from 'class-validator';
 
 import { VendorType } from '../entities/vendor.entity.js';
+import { UserRole } from '../../auth/enums/user-roles.enum.js';
 
 export class CreateVendorDto {
 	@IsEnum(VendorType)
@@ -41,11 +42,14 @@ export class CreateVendorDto {
 
 export class VendorResponseDto {
 	id!: string;
+	name!: string;
+	email!: string;
+	role!: UserRole;
+	label: 'vendor' | 'officer';
 	vendorType!: VendorType;
 	legalCompanyName!: string | null;
 	fullName!: string | null;
 	taxIdentificationNumber!: string;
-	email!: string;
 	phoneNumber!: string;
 	status!: string;
 	submittedAt!: string;

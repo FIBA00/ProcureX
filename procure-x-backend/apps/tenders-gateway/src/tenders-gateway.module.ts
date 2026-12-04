@@ -19,6 +19,7 @@ import { PublishTenderHandler } from './tenders/commands/handlers/publish-tender
 import { SealBidHandler } from './tenders/commands/handlers/seal-bid.handler.js';
 // ! Entity
 import { BidEntity } from './tenders/entities/bid.entity.js';
+import { User } from './auth/entities/user.entity.js';
 import {
 	FinancialEnvelopeEntity,
 	TechnicalEnvelopeEntity,
@@ -59,6 +60,7 @@ import { NotificationsService } from './notifications/notifications.service.js';
 			FinancialEnvelopeEntity,
 			TenderAnalyticsViewEntity,
 			VendorEntity,
+			User,
 		]),
 		// Client proxies for billing rpc and rabbitmq producer
 		ClientsModule.register([

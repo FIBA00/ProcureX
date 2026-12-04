@@ -16,6 +16,7 @@ import {
 	OutboxEntity,
 	OutboxStatus,
 } from '../../../common/outbox/outbox.entity.js';
+import { ViewRefresherService } from '../../../tenders/tasks/view-refresher.task.js';
 import { ForeignInvoicesEntity } from '../../entities/foreign-invoice.entity.js';
 import { TenderEntity, TenderStatus } from '../../entities/tender.entity.js';
 import { PublisherTenderCommand } from '../impl/tender.commands.js';
@@ -25,6 +26,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 	private readonly logger = new Logger(PublishTenderHandler.name);
 	constructor(
 		private readonly dataSource: DataSource,
+		private readonly viewRefresher: ViewRefresherService,
 		@Inject('BILLING_RPC_CLIENT')
 		private readonly billingClient: ClientProxy,
 	) {}
@@ -111,6 +113,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 				retryCount: 0,
 			});
 			await manager.save(OutboxEntity, outboxEvent);
+			await this.viewRefresher.refreshTenderAnalytics();
 			this.logger.log(
 				`Tender with ID ${tenderId} has been published successfully. Outbox event created with ID ${outboxEvent.id}.`,
 			);

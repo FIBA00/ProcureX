@@ -522,7 +522,7 @@ export default function TendersPage() {
 											variant: "default",
 										})}
 									>
-										Back to tender
+										View details
 									</Link>
 
 									<dl className="grid gap-5 text-sm sm:grid-cols-3">
@@ -833,7 +833,7 @@ export default function TendersPage() {
 											variant: "default",
 										})}
 									>
-										Back to tender
+										View details
 									</Link>
 
 									<dl className="grid gap-5 text-sm sm:grid-cols-3">

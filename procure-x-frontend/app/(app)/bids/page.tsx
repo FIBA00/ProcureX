@@ -14,8 +14,8 @@ export default function BidsPage() {
 	const hydrated = useAppSelector((state) => state.auth.hydrated);
 
 	const isOfficer =
-		user?.role.toUpperCase() === "PROCUREMENT_OFFICER" ||
-		user?.role.toUpperCase() === "ADMIN";
+		user?.role?.toUpperCase() === "PROCUREMENT_OFFICER" ||
+		user?.role?.toUpperCase() === "ADMIN";
 
 	const { data: tenders, isLoading, isError } = useGetTenderAnalyticsQuery(
 		undefined,
