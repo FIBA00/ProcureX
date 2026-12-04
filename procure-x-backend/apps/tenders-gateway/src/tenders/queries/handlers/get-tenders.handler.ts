@@ -58,21 +58,42 @@ export class GetTendersHandler implements IQueryHandler<
 
 		const totalPages = Math.ceil(total / size);
 
-		// Count bids per tender (skipped for suppliers — competitive info hidden).
+		// Count bids per tender (officers see all; suppliers only see own).
 		const counts = new Map<string, number>();
-		if (rows.length > 0 && query.role !== UserRole.Supplier) {
-			const raw = await this.bids
-				.createQueryBuilder('bid')
-				.select('bid.tender_id', 'tenderId')
-				.addSelect('COUNT(*)', 'count')
-				.where('bid.tender_id IN (:...tenderIds)', {
-					tenderIds: rows.map((tender) => tender.id),
-				})
-				.groupBy('bid.tender_id')
-				.getRawMany<{ tenderId: string; count: string }>();
+		const supplierHasBid = new Set<string>();
+		if (rows.length > 0) {
+			const tenderIds = rows.map((tender) => tender.id);
 
-			for (const row of raw) {
-				counts.set(row.tenderId, Number(row.count));
+			if (query.role === UserRole.Supplier) {
+				// Suppliers only check if they themselves have bid — not competitive info.
+				const raw = await this.bids
+					.createQueryBuilder('bid')
+					.select('bid.tender_id', 'tenderId')
+					.where('bid.tender_id IN (:...tenderIds)', {
+						tenderIds,
+					})
+					.andWhere('bid.supplier_id = :supplierId', {
+						supplierId: query.userId,
+					})
+					.getRawMany<{ tenderId: string }>();
+
+				for (const row of raw) {
+					supplierHasBid.add(row.tenderId);
+				}
+			} else {
+				const raw = await this.bids
+					.createQueryBuilder('bid')
+					.select('bid.tender_id', 'tenderId')
+					.addSelect('COUNT(*)', 'count')
+					.where('bid.tender_id IN (:...tenderIds)', {
+						tenderIds,
+					})
+					.groupBy('bid.tender_id')
+					.getRawMany<{ tenderId: string; count: string }>();
+
+				for (const row of raw) {
+					counts.set(row.tenderId, Number(row.count));
+				}
 			}
 		}
 
@@ -91,6 +112,8 @@ export class GetTendersHandler implements IQueryHandler<
 				procurementOfficerId: tender.procurementOfficerId,
 				// Suppliers must not see competitive submission counts.
 				totalBids: query.role === UserRole.Supplier ? 0 : counts.get(tender.id) ?? 0,
+				// Supplier's own submission status — not competitive info.
+				userHasBid: supplierHasBid.has(tender.id),
 				createdAt: tender.createdAt.toISOString(),
 			};
 		});

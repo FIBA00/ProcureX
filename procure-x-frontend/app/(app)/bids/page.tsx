@@ -4,7 +4,10 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { useAppSelector } from "@/store/hooks";
-import { useGetTenderAnalyticsQuery } from "@/store/features/tenders/tenders-api";
+import {
+	useGetMyBidsQuery,
+	useGetTenderAnalyticsQuery,
+} from "@/store/features/tenders/tenders-api";
 
 export default function BidsPage() {
 	const user = useAppSelector((state) => state.auth.user);
@@ -17,6 +20,11 @@ export default function BidsPage() {
 	const { data: tenders, isLoading, isError } = useGetTenderAnalyticsQuery(
 		undefined,
 		{ skip: !isOfficer },
+	);
+
+	const { data: myBids, isLoading: myBidsLoading } = useGetMyBidsQuery(
+		undefined,
+		{ skip: isOfficer },
 	);
 
 	if (!hydrated) {
@@ -134,15 +142,51 @@ export default function BidsPage() {
 					My submitted bids
 				</h1>
 				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
-					View bids from individual tender details pages.
+					View bids submitted across all tenders.
 				</p>
 			</header>
 
-			<div className="rounded-xl border bg-card p-6 text-center">
-				<p className="text-sm text-muted-foreground">
-					No bids at all.
+			{myBidsLoading && (
+				<p className="p-5 text-sm text-muted-foreground">
+					Loading bids...
 				</p>
-			</div>
+			)}
+			{!myBidsLoading && (myBids ?? []).length === 0 && (
+				<div className="rounded-xl border bg-card p-6 text-center">
+					<p className="text-sm text-muted-foreground">
+						No bids at all.
+					</p>
+				</div>
+			)}
+			{!myBidsLoading && (myBids ?? []).length > 0 && (
+				<ul className="space-y-2">
+					{(myBids ?? []).map((bid) => (
+						<li
+							key={bid.id}
+							className="flex items-center justify-between gap-4 rounded-lg border bg-background px-4 py-3 cursor-pointer hover:bg-accent transition-colors"
+						>
+							<Link
+								href={`/tenders/${bid.tenderId}`}
+								className="flex items-center justify-between gap-4 w-full"
+							>
+								<div className="min-w-0">
+									<p className="truncate font-medium">
+										{bid.supplierName ?? "Supplier"}
+									</p>
+									<p className="mt-1 text-sm text-muted-foreground">
+										Tender #{bid.id}
+									</p>
+								</div>
+								<span className="shrink-0 font-semibold text-primary">
+									{bid.decryptedAmount
+										? `$${bid.decryptedAmount}`
+										: "—"}
+								</span>
+							</Link>
+						</li>
+					))}
+				</ul>
+			)}
 		</section>
 	);
 }

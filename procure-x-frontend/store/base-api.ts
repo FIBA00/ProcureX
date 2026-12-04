@@ -82,6 +82,7 @@ export const api = createApi({
 		"Tenders",
 		"Analytics",
 		"Billing",
+		"MyBids",
 		"Notifications",
 	],
 	endpoints: () => ({}),

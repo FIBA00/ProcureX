@@ -187,7 +187,36 @@ export default function TenderDetailsPage({
 								<h2 className="text-base font-semibold mb-4">
 									Bid submissions
 								</h2>
-								<BidSubmissionVault tenderId={tender.id} />
+								{isOfficer ? (
+									<BidSubmissionVault tenderId={tender.id} />
+								) : tender.userHasBid ? (
+									<div className="space-y-3">
+										<div className="rounded-md border border-green/50 bg-green/50 px-3 py-2 text-xs text-green">
+											You have already submitted a bid
+											for this tender.
+										</div>
+										<div className="flex flex-wrap items-center gap-2">
+												<Link
+													href={`/tenders/${tender.id}/bids`}
+													className={buttonVariants({
+														variant: "default",
+													})}
+												>
+													View my bids
+												</Link>
+											<Link
+												href={`/tenders/${tender.id}/billing`}
+												className={buttonVariants({
+													variant: "outline",
+												})}
+											>
+												View billing
+											</Link>
+										</div>
+									</div>
+								) : (
+									<BidSubmissionVault tenderId={tender.id} />
+								)}
 							</div>
 						)}
 				</div>

@@ -47,19 +47,24 @@ export class GetTenderByIdHandler implements IQueryHandler<
 			return null;
 		}
 
-		// Suppliers must not see competitive submission counts.
-		const count =
-			query.role === UserRole.Supplier
-				? '0'
-				: (
-						await this.bids
-							.createQueryBuilder('bid')
-							.select('COUNT(*)', 'count')
-							.where('bid.tender_id = :tenderId', {
-								tenderId: tender.id,
-							})
-							.getRawMany()
-				  )?.[0]?.count ?? '0';
+		// Count bids per tender (officers see all; suppliers check own only).
+		let totalBids = 0;
+		let userHasBid = false;
+		if (query.role === UserRole.Supplier) {
+			const existing = await this.bids.findOne({
+				where: { tenderId: { id: tender.id }, supplierId: query.userId },
+			});
+			userHasBid = !!existing;
+		} else {
+			const [{ count }] = (await this.bids
+				.createQueryBuilder('bid')
+				.select('COUNT(*)', 'count')
+				.where('bid.tender_id = :tenderId', {
+					tenderId: tender.id,
+				})
+				.getRawMany()) ?? [{ count: '0' }];
+			totalBids = Number(count);
+		}
 
 		const now = new Date();
 
@@ -72,7 +77,8 @@ export class GetTenderByIdHandler implements IQueryHandler<
 			closingAt: tender.closingAt.toISOString(),
 			expired: now.getTime() > new Date(tender.closingAt).getTime(),
 			procurementOfficerId: tender.procurementOfficerId,
-			totalBids: Number(count),
+			totalBids,
+			userHasBid,
 			createdAt: tender.createdAt.toISOString(),
 			updatedAt: tender.updatedAt.toISOString(),
 		};

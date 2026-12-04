@@ -1,5 +1,6 @@
 export type BidSubmissionResponse = {
 	id: string;
+	tenderId: string;
 	supplierId: string;
 	supplierName: string | null;
 	supplierEmail: string | null;

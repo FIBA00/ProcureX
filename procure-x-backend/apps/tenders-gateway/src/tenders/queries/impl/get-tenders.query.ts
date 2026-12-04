@@ -12,6 +12,7 @@ export interface TenderListItem {
 	expired: boolean;
 	procurementOfficerId: string;
 	totalBids: number;
+	userHasBid: boolean;
 	createdAt: string;
 }
 

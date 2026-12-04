@@ -49,6 +49,7 @@ export interface TenderListItem {
 	expired: boolean;
 	procurementOfficerId: string;
 	totalBids: number;
+	userHasBid: boolean;
 	createdAt: string;
 }
 
@@ -72,6 +73,7 @@ export interface TenderDetail {
 	expired: boolean;
 	procurementOfficerId: string;
 	totalBids: number;
+	userHasBid: boolean;
 	createdAt: string;
 	updatedAt: string;
 }
@@ -209,6 +211,12 @@ export const tendersApi = api.injectEndpoints({
 			}),
 			invalidatesTags: ["Tenders"],
 		}),
+
+		// 8. List all bid submissions for the current user (across all tenders).
+		getMyBids: builder.query<BidSubmissionResponse[], void>({
+			query: () => "/tenders/bids/submission",
+			providesTags: ["MyBids"],
+		}),
 	}),
 });
 
@@ -223,4 +231,5 @@ export const {
 	useGetTenderBillingQuery,
 	useGetTenderBidsQuery,
 	useCloseTenderMutation,
+	useGetMyBidsQuery,
 } = tendersApi;

@@ -30,6 +30,7 @@ import { SealBidDto } from './tenders/dto/seal-bid.dto.js';
 import { GetTenderAnalyticsQuery } from './tenders/queries/impl/get-tender-analytics.query.js';
 import { GetTenderBillingQuery } from './tenders/queries/impl/get-tender-billing.query.js';
 import { GetTenderBidsQuery } from './tenders/queries/impl/get-tender-bids.query.js';
+import { GetMyBidsQuery } from './tenders/queries/impl/get-my-bids.query.js';
 import { GetTenderByIdQuery } from './tenders/queries/impl/get-tender-by-id.query.js';
 import { GetTendersQuery } from './tenders/queries/impl/get-tenders.query.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
@@ -122,6 +123,14 @@ export class TendersGatewayController {
 		return this.queryBus.execute(
 			new GetTenderBidsQuery(tenderId, user.sub, user.role),
 		);
+	}
+
+	// List all bid submissions for the current user (across all tenders).
+	// Suppliers only see their own bids; officers see all.
+	@Get('bids/submission')
+	@Roles(UserRole.Supplier, UserRole.ProcurementOfficer, UserRole.Admin)
+	async listMyBids(@CurrentUser() user: JwtPayload) {
+		return this.queryBus.execute(new GetMyBidsQuery(user.sub, user.role));
 	}
 
 	// Officer seals/closes the tender (PUBLISHED -> SEALED).

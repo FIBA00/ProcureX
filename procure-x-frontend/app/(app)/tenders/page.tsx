@@ -45,10 +45,13 @@ function TenderCard({
 	isOfficer: boolean;
 }) {
 	const isDraft = tender.status.toUpperCase() === "DRAFT";
+	const userHasBid = tender.userHasBid ?? false;
 	const statusClass =
 		tender.expired
 			? "bg-destructive/10 text-destructive"
 			: tender.status.toUpperCase() === "SEALED"
+			? "bg-primary/10 text-primary"
+			: userHasBid
 			? "bg-primary/10 text-primary"
 			: isDraft
 			? "bg-muted text-muted-foreground"
@@ -56,7 +59,11 @@ function TenderCard({
 			? "bg-primary/10 text-primary"
 			: "bg-secondary/10 text-secondary";
 
-	const statusLabel = tender.expired ? "Expired" : tender.status;
+	const statusLabel = userHasBid
+		? "Submitted"
+		: tender.expired
+		? "Expired"
+		: tender.status;
 
 	return (
 		<li
@@ -80,7 +87,7 @@ function TenderCard({
 				>
 					{statusLabel}
 				</span>
-				{isDraft && isOfficer ? (
+				{isDraft && isOfficer && !userHasBid ? (
 					<button
 						type="button"
 						className="rounded-md p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
@@ -433,8 +440,9 @@ export default function TendersPage() {
 		}
 	};
 
-	const statusPill = (status: string, expired?: boolean) => {
+	const statusPill = (status: string, expired?: boolean, userHasBid?: boolean) => {
 		const upper = status.toUpperCase();
+		if (userHasBid) return "bg-primary/10 text-primary";
 		if (expired) return "bg-destructive/10 text-destructive";
 		if (upper === "SEALED") return "bg-primary/10 text-primary";
 		if (upper === "DRAFT") return "bg-muted text-muted-foreground";
@@ -497,9 +505,14 @@ export default function TendersPage() {
 								className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPill(
 									selected.status,
 									selected.expired,
+									selected.userHasBid,
 								)}`}
 							>
-								{selected.status}
+								{selected.userHasBid
+									? "Submitted"
+									: selected.expired
+									? "Expired"
+									: selected.status}
 							</span>
 						</div>
 
@@ -530,17 +543,50 @@ export default function TendersPage() {
 							</div>
 						</dl>
 
-						{selected.status.toUpperCase() === "PUBLISHED" && (
-							<div className="rounded-xl border bg-card p-5">
-								<h2 className="text-base font-semibold mb-4">
-									Seal your bid
-								</h2>
-								<TenderSealPane
-									tenderId={selected.id}
-									expired={selected.expired}
-								/>
-							</div>
-						)}
+						{selected.status.toUpperCase() === "PUBLISHED" &&
+							!selected.expired && (
+								<div className="rounded-xl border bg-card p-5">
+									<h2 className="text-base font-semibold mb-4">
+										Bid submissions
+									</h2>
+									{isOfficer ? (
+										<TenderSealPane
+											tenderId={selected.id}
+											expired={selected.expired}
+										/>
+									) : selected.userHasBid ? (
+										<div className="space-y-3">
+											<div className="rounded-md border border-green/50 bg-green/50 px-3 py-2 text-xs text-green">
+												You have already submitted a bid
+												for this tender.
+											</div>
+											<div className="flex flex-wrap items-center gap-2">
+												<Link
+													href={`/tenders/${selected.id}/bids`}
+													className={buttonVariants({
+														variant: "default",
+													})}
+												>
+													View my bids
+												</Link>
+												<Link
+													href={`/tenders/${selected.id}/billing`}
+													className={buttonVariants({
+														variant: "outline",
+													})}
+												>
+													View billing
+												</Link>
+											</div>
+										</div>
+									) : (
+										<TenderSealPane
+											tenderId={selected.id}
+											expired={selected.expired}
+										/>
+									)}
+								</div>
+							)}
 
 						<div className="flex flex-wrap items-center gap-2">
 							<Link
@@ -764,9 +810,14 @@ export default function TendersPage() {
 											className={`inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${statusPill(
 												selected.status,
 												selected.expired,
+												selected.userHasBid,
 											)}`}
 										>
-											{selected.expired ? "Expired" : selected.status}
+											{selected.userHasBid
+												? "Submitted"
+												: selected.expired
+												? "Expired"
+												: selected.status}
 										</span>
 									</div>
 
@@ -797,17 +848,50 @@ export default function TendersPage() {
 										</div>
 									</dl>
 
-									{selected.status.toUpperCase() === "PUBLISHED" && (
-										<div className="rounded-xl border bg-card p-5">
-											<h2 className="text-base font-semibold mb-4">
-												Seal your bid
-											</h2>
-											<TenderSealPane
-												tenderId={selected.id}
-												expired={selected.expired}
-											/>
-										</div>
-									)}
+									{selected.status.toUpperCase() === "PUBLISHED" &&
+										!selected.expired && (
+											<div className="rounded-xl border bg-card p-5">
+												<h2 className="text-base font-semibold mb-4">
+													Bid submissions
+												</h2>
+												{isOfficer ? (
+													<TenderSealPane
+														tenderId={selected.id}
+														expired={selected.expired}
+													/>
+												) : selected.userHasBid ? (
+													<div className="space-y-3">
+														<div className="rounded-md border border-green/50 bg-green/50 px-3 py-2 text-xs text-green">
+															You have already submitted a bid
+															for this tender.
+														</div>
+														<div className="flex flex-wrap items-center gap-2">
+															<Link
+																href={`/tenders/${selected.id}/bids`}
+																className={buttonVariants({
+																	variant: "default",
+																})}
+															>
+																View my bids
+															</Link>
+															<Link
+																href={`/tenders/${selected.id}/billing`}
+																className={buttonVariants({
+																	variant: "outline",
+																})}
+															>
+																View billing
+															</Link>
+														</div>
+													</div>
+												) : (
+													<TenderSealPane
+														tenderId={selected.id}
+														expired={selected.expired}
+													/>
+												)}
+											</div>
+										)}
 
 									<div className="flex flex-wrap items-center gap-2">
 										<Link
