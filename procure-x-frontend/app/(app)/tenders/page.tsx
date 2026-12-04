@@ -49,12 +49,12 @@ function TenderCard({
 		tender.expired
 			? "bg-destructive/10 text-destructive"
 			: tender.status.toUpperCase() === "SEALED"
-			? "bg-cyan/10 text-cyan"
+			? "bg-primary/10 text-primary"
 			: isDraft
 			? "bg-muted text-muted-foreground"
 			: tender.status.toUpperCase() === "PUBLISHED"
-			? "bg-green/10 text-green"
-			: "bg-amber/10 text-amber";
+			? "bg-primary/10 text-primary"
+			: "bg-secondary/10 text-secondary";
 
 	const statusLabel = tender.expired ? "Expired" : tender.status;
 
@@ -436,10 +436,10 @@ export default function TendersPage() {
 	const statusPill = (status: string, expired?: boolean) => {
 		const upper = status.toUpperCase();
 		if (expired) return "bg-destructive/10 text-destructive";
-		if (upper === "SEALED") return "bg-cyan/10 text-cyan";
+		if (upper === "SEALED") return "bg-primary/10 text-primary";
 		if (upper === "DRAFT") return "bg-muted text-muted-foreground";
-		if (upper === "PUBLISHED") return "bg-green/10 text-green";
-		return "bg-amber/10 text-amber";
+		if (upper === "PUBLISHED") return "bg-primary/10 text-primary";
+		return "bg-secondary/10 text-secondary";
 	};
 
 	// Small screens: when a tender is selected, show only the details view.

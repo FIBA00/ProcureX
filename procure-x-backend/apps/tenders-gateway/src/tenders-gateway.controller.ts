@@ -28,6 +28,7 @@ import { GetPresignedUrlDto } from './tenders/dto/get-presigned-url.dto.js';
 import { SealBidDto } from './tenders/dto/seal-bid.dto.js';
 import { GetTenderAnalyticsQuery } from './tenders/queries/impl/get-tender-analytics.query.js';
 import { GetTenderBillingQuery } from './tenders/queries/impl/get-tender-billing.query.js';
+import { GetTenderBidsQuery } from './tenders/queries/impl/get-tender-bids.query.js';
 import { GetTenderByIdQuery } from './tenders/queries/impl/get-tender-by-id.query.js';
 import { GetTendersQuery } from './tenders/queries/impl/get-tenders.query.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
@@ -107,6 +108,18 @@ export class TendersGatewayController {
 				body.checksum,
 				body.encryptedFinancial,
 			),
+		);
+	}
+
+	// List bid submissions for a tender. Suppliers only see their own bids.
+	@Get(':id/bids/submission')
+	@Roles(UserRole.Supplier, UserRole.ProcurementOfficer, UserRole.Admin)
+	async listTenderBids(
+		@Param('id', ParseUUIDPipe) tenderId: string,
+		@CurrentUser() user: JwtPayload,
+	) {
+		return this.queryBus.execute(
+			new GetTenderBidsQuery(tenderId, user.sub, user.role),
 		);
 	}
 

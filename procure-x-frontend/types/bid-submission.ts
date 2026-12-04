@@ -1,7 +1,12 @@
 export type BidSubmissionResponse = {
 	id: string;
-	tenderReference: number;
-	companyName: string;
-	bidAmount: number;
-	submittedAt: string;
+	supplierId: string;
+	supplierName: string | null;
+	supplierEmail: string | null;
+	status: string;
+	sealedAt: string;
+	submissionHash: string;
+	technicalScore: string | null;
+	decryptedAmount: string | null;
+	hasTechnicalDocument: boolean;
 };

@@ -29,6 +29,7 @@ import { VendorEntity } from './vendor/entities/vendor.entity.js';
 import { VendorService } from './vendor/services/vendor.service.js';
 import { VendorsController } from './vendor/controllers/vendor.controller.js';
 import { GetTenderAnalyticsHandler } from './tenders/queries/handlers/get-tender-analytics.handler.js';
+import { GetTenderBidsHandler } from './tenders/queries/handlers/get-tender-bids.handler.js';
 import { GetTenderBillingHandler } from './tenders/queries/handlers/get-tender-billing.handler.js';
 import { GetTenderByIdHandler } from './tenders/queries/handlers/get-tender-by-id.handler.js';
 import { GetTendersHandler } from './tenders/queries/handlers/get-tenders.handler.js';
@@ -90,6 +91,7 @@ import { NotificationsService } from './notifications/notifications.service.js';
 		SealBidHandler,
 		PublishTenderHandler,
 		GetTenderBillingHandler,
+		GetTenderBidsHandler,
 		GetTenderAnalyticsHandler,
 		GetTenderByIdHandler,
 		GetTendersHandler,

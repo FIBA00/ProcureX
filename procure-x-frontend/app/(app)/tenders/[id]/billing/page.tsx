@@ -81,6 +81,20 @@ export default function TenderBillingPage({
 			)}
 			{!isLoading && !isError && tender && (
 				<div className="space-y-5">
+					<div className="flex flex-wrap items-center justify-between gap-2 shrink-0">
+						<Link
+							href="/tenders"
+							className={buttonVariants({ variant: "outline" })}
+						>
+							&lt; Back
+						</Link>
+						<Link
+							href={`/tenders/${id}`}
+							className={buttonVariants({ variant: "default" })}
+						>
+							Back to tender
+						</Link>
+					</div>
 					<div className="grid gap-4 sm:grid-cols-2">
 						<div className="rounded-xl border bg-card p-5">
 							<p className="text-sm text-muted-foreground">
@@ -142,13 +156,6 @@ export default function TenderBillingPage({
 					</section>
 				</div>
 			)}
-
-			<Link
-				href={`/tenders/${id}`}
-				className={buttonVariants({ variant: "outline" })}
-			>
-				Back to tender
-			</Link>
 		</section>
 	);
 }

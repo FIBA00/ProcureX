@@ -1,4 +1,5 @@
 import { api } from "@/store/base-api";
+import type { BidSubmissionResponse } from "@/types/bid-submission";
 
 export interface PresignedUrlRequest {
 	tenderId: string;
@@ -185,6 +186,17 @@ export const tendersApi = api.injectEndpoints({
 			query: (tenderId: string) => `/tenders/${tenderId}/billing`,
 			providesTags: ["Billing"],
 		}),
+
+		// 6. List bid submissions for a tender. Suppliers only see their own bids.
+		getTenderBids: builder.query<
+			BidSubmissionResponse[],
+			string
+		>({
+			query: (tenderId) => `/tenders/${tenderId}/bids/submission`,
+			providesTags: (result, error, tenderId) => [
+				{ type: "Bids", id: tenderId },
+			],
+		}),
 	}),
 });
 
@@ -197,4 +209,5 @@ export const {
 	useGetPresignedUrlMutation,
 	useSealBidMutation,
 	useGetTenderBillingQuery,
+	useGetTenderBidsQuery,
 } = tendersApi;

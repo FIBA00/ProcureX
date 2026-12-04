@@ -9,14 +9,15 @@ import { useGetTenderAnalyticsQuery } from "@/store/features/tenders/tenders-api
 export default function BidsPage() {
 	const user = useAppSelector((state) => state.auth.user);
 	const hydrated = useAppSelector((state) => state.auth.hydrated);
+
 	const isOfficer =
 		user?.role.toUpperCase() === "PROCUREMENT_OFFICER" ||
 		user?.role.toUpperCase() === "ADMIN";
-	const {
-		data: tenders,
-		isLoading,
-		isError,
-	} = useGetTenderAnalyticsQuery(undefined, { skip: !isOfficer });
+
+	const { data: tenders, isLoading, isError } = useGetTenderAnalyticsQuery(
+		undefined,
+		{ skip: !isOfficer },
+	);
 
 	if (!hydrated) {
 		return (
@@ -37,117 +38,111 @@ export default function BidsPage() {
 		);
 	}
 
-	if (!isOfficer) {
+	if (isOfficer) {
 		return (
-			<section className="mx-auto w-full max-w-3xl space-y-4 rounded-xl border bg-card p-6">
-				<div>
+			<section className="w-full space-y-6">
+				<header>
 					<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 						Procurement
 					</p>
-					<h1 className="mt-1 text-2xl font-semibold">
-						Officer access required
+					<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
+						Bids overview
 					</h1>
-					<p className="mt-2 text-sm leading-6 text-muted-foreground">
-						The bids overview is available to procurement officers
-						and administrators. You can review or submit your own
-						proposal from the bids page.
+					<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
+						Review bid volumes across active tenders.
 					</p>
-				</div>
-				<Link
-					href="/bids/submit"
-					className={buttonVariants({ variant: "outline" })}
-				>
-					Go to bid submissions
-				</Link>
+				</header>
+
+				<section className="overflow-hidden rounded-xl border bg-card">
+					<div className="border-b px-5 py-4">
+						<h2 className="font-semibold">Tender bid activity</h2>
+						<p className="text-sm text-muted-foreground">
+							Summary data from tender analytics
+						</p>
+					</div>
+
+					{isLoading && (
+						<p className="p-5 text-sm text-muted-foreground">
+							Loading bid activity...
+						</p>
+					)}
+					{isError && (
+						<p role="alert" className="p-5 text-sm text-destructive">
+							Could not load bid activity.
+						</p>
+					)}
+					{!isLoading && !isError && (!tenders || tenders.length === 0) && (
+						<p className="p-5 text-sm text-muted-foreground">
+							No tender bid activity found.
+						</p>
+					)}
+
+					{tenders && tenders.length > 0 && (
+						<div className="overflow-x-auto">
+							<table className="w-full min-w-[36rem] text-left text-sm">
+								<thead className="bg-muted/40 text-muted-foreground">
+									<tr>
+										<th className="px-5 py-3 font-medium">
+											Tender reference
+										</th>
+										<th className="px-5 py-3 font-medium">
+											Title
+										</th>
+										<th className="px-5 py-3 text-right font-medium">
+											Bids received
+										</th>
+										<th className="px-5 py-3 font-medium">
+											Status
+										</th>
+									</tr>
+								</thead>
+								<tbody className="divide-y">
+									{tenders.map((tender) => (
+										<tr key={tender.tenderId}>
+											<td className="px-5 py-4 font-medium">
+												{tender.referenceNumber}
+											</td>
+											<td className="px-5 py-4">
+												{tender.tenderTitle}
+											</td>
+											<td className="px-5 py-4 text-right tabular-nums">
+												{tender.totalBids}
+											</td>
+											<td className="px-5 py-4">
+												<span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
+													{tender.tenderStatus}
+												</span>
+											</td>
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					)}
+				</section>
 			</section>
 		);
 	}
 
 	return (
-		<section className="w-full space-y-6">
+		<section className="mx-auto w-full max-w-3xl space-y-6">
 			<header>
 				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-					Procurement
+					My bids
 				</p>
 				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
-					Bids overview
+					My submitted bids
 				</h1>
 				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
-					Review bid volumes across active tenders.
+					View bids from individual tender details pages.
 				</p>
 			</header>
 
-			<section className="overflow-hidden rounded-xl border bg-card">
-				<div className="border-b px-5 py-4">
-					<h2 className="font-semibold">Tender bid activity</h2>
-					<p className="text-sm text-muted-foreground">
-						Summary data from tender analytics
-					</p>
-				</div>
-
-				{isLoading && (
-					<p className="p-5 text-sm text-muted-foreground">
-						Loading bid activity...
-					</p>
-				)}
-				{isError && (
-					<p role="alert" className="p-5 text-sm text-destructive">
-						Could not load bid activity.
-					</p>
-				)}
-				{!isLoading && !isError && tenders?.length === 0 && (
-					<p className="p-5 text-sm text-muted-foreground">
-						No tender bid activity found.
-					</p>
-				)}
-
-				{tenders && tenders.length > 0 && (
-					<div className="overflow-x-auto">
-						<table className="w-full min-w-[36rem] text-left text-sm">
-							<thead className="bg-muted/40 text-muted-foreground">
-								<tr>
-									<th className="px-5 py-3 font-medium">
-										Tender reference
-									</th>
-									<th className="px-5 py-3 font-medium">
-										Title
-									</th>
-									<th className="px-5 py-3 text-right font-medium">
-										Bids received
-									</th>
-									<th className="px-5 py-3 font-medium">
-										Status
-									</th>
-								</tr>
-							</thead>
-							<tbody className="divide-y">
-								{tenders.map((tender) => (
-									<tr key={tender.tenderId}>
-										<td className="px-5 py-4 font-medium">
-											{tender.referenceNumber}
-										</td>
-										<td className="px-5 py-4">
-											{tender.tenderTitle}
-										</td>
-										<td className="px-5 py-4 text-right tabular-nums">
-											{tender.totalBids}
-										</td>
-										<td className="px-5 py-4">
-											<span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">
-												{tender.tenderStatus}
-											</span>
-										</td>
-									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
-				)}
-			</section>
-			<p className="text-sm text-muted-foreground">
-				Detailed sealed bid records are not exposed by the current
-				analytics API.
-			</p>
+			<div className="rounded-xl border bg-card p-6 text-center">
+				<p className="text-sm text-muted-foreground">
+					No bids at all.
+				</p>
+			</div>
 		</section>
 	);
 }

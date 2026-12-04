@@ -71,6 +71,14 @@ export default function TenderDetailsPage({
 			)}
 			{tender && (
 				<div className="space-y-5">
+					<div className="flex items-center gap-2 shrink-0">
+						<Link
+							href="/tenders"
+							className={buttonVariants({ variant: "outline" })}
+						>
+							&lt; Back to tenders
+						</Link>
+					</div>
 					<div className="rounded-xl border bg-card p-5 sm:p-6">
 						<div className="flex flex-wrap items-start justify-between gap-4">
 							<div>
@@ -81,21 +89,33 @@ export default function TenderDetailsPage({
 									{tender.title}
 								</h2>
 							</div>
-							<span
-								className={`rounded-full px-3 py-1 text-sm font-medium ${
-									tender.expired
-										? "bg-destructive/10 text-destructive"
-										: tender.status.toUpperCase() === "SEALED"
-										? "bg-cyan/10 text-cyan"
-										: tender.status.toUpperCase() === "DRAFT"
-										? "bg-muted text-muted-foreground"
-										: tender.status.toUpperCase() === "PUBLISHED"
-										? "bg-green/10 text-green"
-										: "bg-amber/10 text-amber"
-								}`}
-							>
-								{tender.expired ? "Expired" : tender.status}
-							</span>
+							<div className="flex items-center gap-2">
+								<span
+									className={`rounded-full px-3 py-1 text-sm font-medium ${
+										tender.expired
+											? "bg-destructive/10 text-destructive"
+											: tender.status.toUpperCase() === "SEALED"
+											? "bg-primary/10 text-primary"
+											: tender.status.toUpperCase() === "DRAFT"
+											? "bg-muted text-muted-foreground"
+											: tender.status.toUpperCase() === "PUBLISHED"
+											? "bg-primary/10 text-primary"
+											: "bg-secondary/10 text-secondary"
+									}`}
+								>
+									{tender.expired ? "Expired" : tender.status}
+								</span>
+								{tender.status.toUpperCase() === "PUBLISHED" && (
+									<Link
+										href={`/tenders/${tender.id}/billing`}
+										className={buttonVariants({
+											variant: "default",
+										})}
+									>
+										View billing
+									</Link>
+								)}
+							</div>
 						</div>
 						<dl className="mt-6 grid gap-5 border-t pt-5 sm:grid-cols-3">
 							<div>
@@ -140,13 +160,6 @@ export default function TenderDetailsPage({
 							)}
 						</div>
 					)}
-
-					<Link
-						href={`/tenders/${tender.id}/billing`}
-						className={buttonVariants({ variant: "outline" })}
-					>
-						View billing
-					</Link>
 				</div>
 			)}
 		</section>

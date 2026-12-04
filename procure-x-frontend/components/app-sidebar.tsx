@@ -33,6 +33,16 @@ const navigation = [
 
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 	const user = useCurrentUser();
+	const role = user?.role;
+
+	const isSupplier = role === "supplier";
+
+	const filteredNavigation = navigation.filter((item) => {
+		if (isSupplier) {
+			return item.url !== "/vendors" && item.url !== "/analytics";
+		}
+		return true;
+	});
 
 	return (
 		<Sidebar collapsible="icon" {...props}>
@@ -53,7 +63,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 				</SidebarMenu>
 			</SidebarHeader>
 			<SidebarContent>
-				<NavMain items={navigation} />
+				<NavMain items={filteredNavigation} />
 			</SidebarContent>
 			<SidebarFooter>{user && <NavUser user={user} />}</SidebarFooter>
 			<SidebarRail />
