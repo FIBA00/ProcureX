@@ -4,6 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 import {
 	Field,
 	FieldError,
@@ -24,6 +25,15 @@ interface VendorFormProps {
 }
 
 export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
+	const currentUser = useCurrentUser();
+	const isOfficer =
+		currentUser?.role === "procurement_officer" ||
+		currentUser?.role === "admin";
+
+	if (!isOfficer) {
+		return null;
+	}
+
 	const [createVendor] = useCreateVendorMutation();
 	const {
 		control,
@@ -242,7 +252,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 				/>
 
 				<div className="flex items-center justify-end gap-3 pt-2">
-					{onCancel && (
+					{onCancel ? (
 						<Button
 							type="button"
 							variant="outline"
@@ -250,7 +260,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 						>
 							Cancel
 						</Button>
-					)}
+					) : null}
 					<Button type="submit" disabled={isSubmitting}>
 						{isSubmitting ? "Submitting..." : "Submit Vendor"}
 					</Button>

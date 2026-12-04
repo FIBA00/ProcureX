@@ -1,10 +1,43 @@
 "use client";
 
+import Link from "next/link";
+
 import { useGetVendorsQuery } from "@/store/features/vendoring/vendor-api";
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 import { VendorForm } from "@/components/vendor-form";
+import { buttonVariants } from "@/components/ui/button";
 
 export default function VendorsPage() {
+	const currentUser = useCurrentUser();
+	const role = currentUser?.role;
+	const isOfficer =
+		role === "procurement_officer" || role === "admin";
+
 	const { data: vendors, isLoading, isError } = useGetVendorsQuery();
+
+	if (!isOfficer) {
+		return (
+			<section className="mx-auto w-full max-w-3xl space-y-6">
+				<header>
+					<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+						Marketplace / Partners
+					</p>
+					<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
+						Not authorized
+					</h1>
+					<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
+						Only procurement officers and administrators can manage
+						vendor records.
+					</p>
+				</header>
+				<div className="rounded-xl border bg-card p-6">
+					<Link href="/dashboard" className={buttonVariants()}>
+						Back to dashboard
+					</Link>
+				</div>
+			</section>
+		);
+	}
 
 	return (
 		<div className="flex min-h-[calc(100svh-8rem)] w-full min-w-0 flex-col gap-5">

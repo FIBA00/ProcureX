@@ -9,9 +9,6 @@ import {
 } from "lucide-react";
 import { useCurrentUser } from "@/store/features/auth/use-current-user";
 
-// Opt out of instant-navigation validation for this static dashboard shell.
-export const instant = false;
-
 const sections = [
 	{
 		title: "Tenders",
@@ -35,7 +32,9 @@ const sections = [
 
 export default function DashboardPage() {
 	const currentUser = useCurrentUser();
-	const isSupplier = currentUser?.role === "supplier";
+	const role = currentUser?.role;
+
+	const isSupplier = role === "supplier";
 
 	const visibleSections = sections.filter((s) => {
 		if (isSupplier && s.href === "/vendors") {
@@ -59,7 +58,7 @@ export default function DashboardPage() {
 			</header>
 
 			<div className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{visibleSections.map(({ title, description, href, icon: Icon }) => (
+				{sections.map(({ title, description, href, icon: Icon }) => (
 					<Link
 						key={href}
 						href={href}

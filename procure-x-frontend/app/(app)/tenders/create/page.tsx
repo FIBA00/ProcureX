@@ -25,17 +25,36 @@ function getLocalDateTimeValue() {
 }
 
 export default function CreateTenderPage() {
-	const router = useRouter();
 	const currentUser = useCurrentUser();
 	const isOfficer =
 		currentUser?.role === "procurement_officer" ||
 		currentUser?.role === "admin";
 
 	if (!isOfficer) {
-		router.push("/tenders");
-		return null;
+		return (
+			<section className="mx-auto w-full max-w-3xl space-y-6">
+				<header>
+					<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+						Planning · Tenders
+					</p>
+					<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
+						Not authorized
+					</h1>
+					<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
+						Only procurement officers and administrators can create
+						tenders.
+					</p>
+				</header>
+				<div className="rounded-xl border bg-card p-6">
+					<Link href="/tenders" className={buttonVariants()}>
+						Back to tenders
+					</Link>
+				</div>
+			</section>
+		);
 	}
 
+	const router = useRouter();
 	const [createTender] = useCreateTenderMutation();
 	const {
 		register,
