@@ -1,10 +1,13 @@
 export type VendorSubmissionResponse = {
 	id: string;
-	vendorType: VendorType;
+	name: string;
+	email: string;
+	role: 'supplier' | 'procurement_officer' | 'admin';
+	label: 'vendor' | 'officer';
+	vendorType: "INDIVIDUAL" | "COMPANY";
 	legalCompanyName: string | null;
 	fullName: string | null;
 	taxIdentificationNumber: string | null;
-	email: string;
 	phoneNumber: string | null;
 	status: "pending" | "approved" | "rejected";
 	submittedAt: string;
@@ -12,7 +15,6 @@ export type VendorSubmissionResponse = {
 };
 
 export enum VendorType {
-	INDIVIDUAL = 'INDIVIDUAL',
-	COMPANY = 'COMPANY',
+	INDIVIDUAL = "INDIVIDUAL",
+	COMPANY = "COMPANY",
 }
-

@@ -8,6 +8,7 @@ import {
 import { ClientProxy } from '@nestjs/microservices';
 import { DataSource } from 'typeorm';
 
+import { NotificationsService } from '../../notifications/notifications.service.js';
 import { OutboxEntity, OutboxStatus } from './outbox.entity.js';
 
 @Injectable()
@@ -20,6 +21,7 @@ export class OutboxRelayService implements OnModuleInit, OnModuleDestroy {
 		private readonly dataSOurce: DataSource,
 		@Inject('RABBITMQ_PRODUCER_CLIENT')
 		private readonly rmqClient: ClientProxy,
+		private readonly notificationsService: NotificationsService,
 	) {}
 
 	onModuleInit() {
@@ -52,6 +54,10 @@ export class OutboxRelayService implements OnModuleInit, OnModuleDestroy {
 				try {
 					// emit event to RabbitMQ
 					this.rmqClient.emit(event.eventType, event.payload);
+					this.notificationsService.publish(
+						event.eventType,
+						event.payload,
+					);
 					event.status = OutboxStatus.Published;
 					await outboxRepo.save(event);
 					this.logger.log(

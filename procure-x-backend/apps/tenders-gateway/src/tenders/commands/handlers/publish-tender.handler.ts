@@ -1,4 +1,11 @@
-import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+
+import {
+	BadRequestException,
+	ConflictException,
+	Logger,
+	NotFoundException,
+} from '@nestjs/common';
 import { Inject } from '@nestjs/common/decorators/core/inject.decorator.js';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { ClientProxy } from '@nestjs/microservices/client/index.js';
@@ -9,6 +16,8 @@ import {
 	OutboxEntity,
 	OutboxStatus,
 } from '../../../common/outbox/outbox.entity.js';
+import { ViewRefresherService } from '../../../tenders/tasks/view-refresher.task.js';
+import { ForeignInvoicesEntity } from '../../entities/foreign-invoice.entity.js';
 import { TenderEntity, TenderStatus } from '../../entities/tender.entity.js';
 import { PublisherTenderCommand } from '../impl/tender.commands.js';
 
@@ -17,6 +26,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 	private readonly logger = new Logger(PublishTenderHandler.name);
 	constructor(
 		private readonly dataSource: DataSource,
+		private readonly viewRefresher: ViewRefresherService,
 		@Inject('BILLING_RPC_CLIENT')
 		private readonly billingClient: ClientProxy,
 	) {}
@@ -37,7 +47,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 
 			// 2. FSM Rule: Only DRAFT tenders can be published
 			if (tender.status !== 'DRAFT') {
-				throw new BadRequestException(
+				throw new ConflictException(
 					`Tender with ID ${tenderId} is not in DRAFT state and cannot be published in ${tender.status} state`,
 				);
 			}
@@ -58,7 +68,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 							{
 								tenderId: tender.id,
 								referenceNumber: tender.referenceNumber,
-								estimatedBudget: tender.estimatedBudget,
+								estimateBudget: tender.estimatedBudget,
 							},
 						)
 						.pipe(timeout(5000)),
@@ -78,7 +88,17 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 			tender.status = TenderStatus.Published;
 			await manager.save(TenderEntity, tender);
 
-			// 6. Transactional Outbox: Write event in SAME transaction (Zero dual-write loss)
+			// 6. Create escrow invoice record in billing DB (via FDW foreign table)
+			const escrowInvoice = manager.create(ForeignInvoicesEntity, {
+				id: crypto.randomUUID(),
+				tenderId: tender.id,
+				amount: tender.estimatedBudget,
+				status: 'ESCROW_LOCKED',
+				createdAt: new Date(),
+			});
+			await manager.save(ForeignInvoicesEntity, escrowInvoice);
+
+			// 7. Transactional Outbox: Write event in SAME transaction (Zero dual-write loss)
 			const outboxEvent = manager.create(OutboxEntity, {
 				aggregateType: 'Tender',
 				aggregateId: tender.id,
@@ -93,6 +113,7 @@ export class PublishTenderHandler implements ICommandHandler<PublisherTenderComm
 				retryCount: 0,
 			});
 			await manager.save(OutboxEntity, outboxEvent);
+			await this.viewRefresher.refreshTenderAnalytics();
 			this.logger.log(
 				`Tender with ID ${tenderId} has been published successfully. Outbox event created with ID ${outboxEvent.id}.`,
 			);

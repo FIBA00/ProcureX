@@ -21,23 +21,23 @@ import { ChevronsUpDown, LogOut, UserRound } from "lucide-react";
 import { useLogoutMutation } from "@/store/features/auth/auth-api";
 import type { CurrentUser } from "@/types/auth";
 
-export function NavUser({
-	user,
-}: {
-	user: CurrentUser;
-}) {
+export function NavUser({ user }: { user: CurrentUser }) {
 	const router = useRouter();
 	const { isMobile } = useSidebar();
 	const [logout] = useLogoutMutation();
-	const name = user.email ?? user.userId;
+	const name =
+		user.name?.trim() || user.email || user.userId || "Account";
 	const initials = name.slice(0, 2).toUpperCase();
+	const roleLabel = user.role.replace(/_/g, " ");
 
 	const handleLogout = async () => {
 		try {
 			await logout().unwrap();
 			toast.success("Logged out successfully");
 		} catch {
-			toast.error("Could not complete server logout. Your local session was cleared.");
+			toast.error(
+				"Could not complete server logout. Your local session was cleared.",
+			);
 		} finally {
 			router.replace("/login");
 			router.refresh();
@@ -61,8 +61,8 @@ export function NavUser({
 						</Avatar>
 						<div className="grid flex-1 text-left text-sm leading-tight">
 							<span className="truncate font-medium">{name}</span>
-							<span className="truncate text-xs text-muted-foreground">
-								{user.role}
+							<span className="truncate text-xs capitalize text-muted-foreground">
+								{roleLabel}
 							</span>
 						</div>
 						<ChevronsUpDown className="ml-auto size-4" />
@@ -78,7 +78,10 @@ export function NavUser({
 							Account
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
-						<DropdownMenuItem variant="destructive" onClick={handleLogout}>
+						<DropdownMenuItem
+							variant="destructive"
+							onClick={handleLogout}
+						>
 							<LogOut />
 							Log out
 						</DropdownMenuItem>

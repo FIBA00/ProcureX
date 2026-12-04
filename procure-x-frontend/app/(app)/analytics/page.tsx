@@ -8,13 +8,13 @@ export default function AnalyticsPage() {
 	return (
 		<section className="mx-auto w-full max-w-6xl space-y-6">
 			<div>
-				<p className="text-sm font-medium text-muted-foreground">
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
 					Procurement overview
 				</p>
-				<h1 className="mt-2 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Analytics
 				</h1>
-				<p className="mt-2 text-muted-foreground">
+				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 					Review tender activity and submitted bids.
 				</p>
 			</div>
@@ -51,12 +51,20 @@ export default function AnalyticsPage() {
 							</div>
 							<div className="flex gap-6 text-sm">
 								<div>
-									<p className="text-muted-foreground">Bids</p>
-									<p className="font-medium">{tender.totalBids}</p>
+									<p className="text-muted-foreground">
+										Bids
+									</p>
+									<p className="font-medium">
+										{tender.totalBids}
+									</p>
 								</div>
 								<div>
-									<p className="text-muted-foreground">Budget</p>
-									<p className="font-medium">{tender.estimatedBudget}</p>
+									<p className="text-muted-foreground">
+										Budget
+									</p>
+									<p className="font-medium">
+										{tender.estimatedBudget}
+									</p>
 								</div>
 							</div>
 						</li>

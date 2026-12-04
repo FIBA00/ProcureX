@@ -1,10 +1,10 @@
 "use client";
 
-import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { toast } from "sonner";
 
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 import {
 	Field,
 	FieldError,
@@ -14,9 +14,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ApiErrorAlertDialog } from "@/components/api-error-alert-dialog";
 
-import type { ApiErrorBody } from "@/lib/api-error";
 import { handleSubmitError } from "@/lib/handle-submit-error";
 import { useCreateVendorMutation } from "@/store/features/vendoring/vendor-api";
 import { vendorSchema, VendorFormValues } from "@/schemas/vendor.schema";
@@ -27,7 +25,15 @@ interface VendorFormProps {
 }
 
 export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
-	const [dialogError, setDialogError] = useState<ApiErrorBody | null>(null);
+	const currentUser = useCurrentUser();
+	const isOfficer =
+		currentUser?.role === "procurement_officer" ||
+		currentUser?.role === "admin";
+
+	if (!isOfficer) {
+		return null;
+	}
+
 	const [createVendor] = useCreateVendorMutation();
 	const {
 		control,
@@ -57,14 +63,16 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					? {
 							vendorType: values.vendorType,
 							fullName: values.fullName,
-							taxIdentificationNumber: values.taxIdentificationNumber,
+							taxIdentificationNumber:
+								values.taxIdentificationNumber,
 							email: values.email,
 							phoneNumber: values.phoneNumber,
 						}
 					: {
 							vendorType: values.vendorType,
 							legalCompanyName: values.legalCompanyName,
-							taxIdentificationNumber: values.taxIdentificationNumber,
+							taxIdentificationNumber:
+								values.taxIdentificationNumber,
 							email: values.email,
 							phoneNumber: values.phoneNumber,
 						};
@@ -74,10 +82,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 			reset();
 			onSuccess?.();
 		} catch (error) {
-			handleSubmitError(error, {
-				setError,
-				onBlockingError: setDialogError,
-			});
+			handleSubmitError(error, { setError });
 		}
 	};
 
@@ -99,7 +104,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 								data-slot="radio-group"
 								className="grid grid-cols-1 gap-3 sm:grid-cols-2"
 							>
-								<label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50">
+								<label className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 hover:bg-muted/50">
 									<input
 										type="radio"
 										name={field.name}
@@ -111,9 +116,11 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 										}}
 										className="size-4 accent-primary"
 									/>
-									<span className="text-sm font-medium">Individual</span>
+									<span className="text-sm font-medium">
+										Individual
+									</span>
 								</label>
-								<label className="flex cursor-pointer items-center gap-3 rounded-lg border border-border p-3 hover:bg-muted/50">
+								<label className="flex cursor-pointer items-center gap-3 rounded-md border border-border p-3 hover:bg-muted/50">
 									<input
 										type="radio"
 										name={field.name}
@@ -125,7 +132,9 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 										}}
 										className="size-4 accent-primary"
 									/>
-									<span className="text-sm font-medium">Company</span>
+									<span className="text-sm font-medium">
+										Company
+									</span>
 								</label>
 							</div>
 							<FieldError>{fieldState.error?.message}</FieldError>
@@ -140,15 +149,19 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 						render={({ field, fieldState }) => (
 							<Field data-invalid={fieldState.invalid}>
 								<FieldLabel htmlFor="legalCompanyName">
-									Legal Company Name
+									Legal company name
 								</FieldLabel>
 								<Input
 									{...field}
 									id="legalCompanyName"
 									aria-invalid={fieldState.invalid}
-									aria-errormessage={fieldState.error?.message}
+									aria-errormessage={
+										fieldState.error?.message
+									}
 								/>
-								<FieldError>{fieldState.error?.message}</FieldError>
+								<FieldError>
+									{fieldState.error?.message}
+								</FieldError>
 							</Field>
 						)}
 					/>
@@ -158,14 +171,20 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 						name="fullName"
 						render={({ field, fieldState }) => (
 							<Field data-invalid={fieldState.invalid}>
-								<FieldLabel htmlFor="fullName">Full Name</FieldLabel>
+								<FieldLabel htmlFor="fullName">
+									Full name
+								</FieldLabel>
 								<Input
 									{...field}
 									id="fullName"
 									aria-invalid={fieldState.invalid}
-									aria-errormessage={fieldState.error?.message}
+									aria-errormessage={
+										fieldState.error?.message
+									}
 								/>
-								<FieldError>{fieldState.error?.message}</FieldError>
+								<FieldError>
+									{fieldState.error?.message}
+								</FieldError>
 							</Field>
 						)}
 					/>
@@ -178,7 +197,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
 							<FieldLabel htmlFor="taxIdentificationNumber">
-								Tax Identification Number (TIN)
+								Tax identification number (TIN)
 							</FieldLabel>
 							<Input
 								{...field}
@@ -198,7 +217,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
 							<FieldLabel htmlFor="email">
-								Vendor Email
+								Vendor email
 							</FieldLabel>
 							<Input
 								{...field}
@@ -219,7 +238,7 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
 							<FieldLabel htmlFor="phoneNumber">
-								Vendor Phone Number
+								Vendor phone number
 							</FieldLabel>
 							<Input
 								{...field}
@@ -232,9 +251,8 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 					)}
 				/>
 
-			
 				<div className="flex items-center justify-end gap-3 pt-2">
-					{onCancel && (
+					{onCancel ? (
 						<Button
 							type="button"
 							variant="outline"
@@ -242,19 +260,12 @@ export function VendorForm({ onSuccess, onCancel }: VendorFormProps) {
 						>
 							Cancel
 						</Button>
-					)}
-					<Button
-						type="submit"
-						disabled={isSubmitting}
-					>
+					) : null}
+					<Button type="submit" disabled={isSubmitting}>
 						{isSubmitting ? "Submitting..." : "Submit Vendor"}
 					</Button>
 				</div>
 			</form>
-			<ApiErrorAlertDialog
-				error={dialogError}
-				onClose={() => setDialogError(null)}
-			/>
 		</div>
 	);
 }

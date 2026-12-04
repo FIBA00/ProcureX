@@ -4,8 +4,6 @@ interface TenderRegisterFormProps {
 	tenderId: string;
 }
 
-export function TenderRegisterForm({
-	tenderId,
-}: TenderRegisterFormProps) {
+export function TenderRegisterForm({ tenderId }: TenderRegisterFormProps) {
 	return <BidSubmissionVault tenderId={tenderId} />;
 }

@@ -1,15 +1,13 @@
 import { Entity, PrimaryGeneratedColumn, Column } from 'typeorm';
-
-export enum UserRole {
-	PROCUREMENT_OFFICER = 'procurement_officer',
-	SUPPLIER = 'supplier',
-	ADMIN = 'admin',
-}
+import { UserRole } from '../enums/user-roles.enum.js';
 
 @Entity('users')
 export class User {
 	@PrimaryGeneratedColumn('uuid')
 	id!: string;
+
+	@Column({ type: 'varchar', length: 255 })
+	name!: string;
 
 	@Column({ unique: true })
 	email!: string;
@@ -24,10 +22,10 @@ export class User {
 	@Column({ select: false, nullable: true, type: 'timestamp' })
 	refreshTokenExpiresAt!: Date | null;
 
-	@Column({
+		@Column({
 		type: 'enum',
 		enum: UserRole,
-		default: UserRole.PROCUREMENT_OFFICER,
+		default: UserRole.Supplier,
 	})
 	role!: UserRole;
 }

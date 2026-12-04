@@ -17,7 +17,9 @@ const practiceSchema = z
 		fullName: z.string().min(2, "Name must be at least 2 characters"),
 		email: z.string().email("Please enter a valid email address"),
 		password: z.string().min(8, "Password must be at least 8 characters"),
-		confirmPassword: z.string().min(8, "Confirm password must be at least 8 characters"),
+		confirmPassword: z
+			.string()
+			.min(8, "Confirm password must be at least 8 characters"),
 	})
 	.refine((data) => data.password === data.confirmPassword, {
 		message: "Passwords do not match",
@@ -55,7 +57,8 @@ export function PracticeForm() {
 	// Validation conditions
 	const isPasswordLengthValid = passwordValue.length >= 8;
 	const isConfirmPasswordMatch =
-		confirmPasswordValue.length >= 8 && confirmPasswordValue === passwordValue;
+		confirmPasswordValue.length >= 8 &&
+		confirmPasswordValue === passwordValue;
 
 	const onSubmit = (values: PracticeFormValues) => {
 		console.log("Practice form submitted:", values);
@@ -74,7 +77,8 @@ export function PracticeForm() {
 					Custom Input Features Practice
 				</h2>
 				<p className="text-xs text-muted-foreground mt-1">
-					Test rectangular inputs, password eye toggle, green confirmation borders, and tooltips.
+					Test rectangular inputs, password eye toggle, green
+					confirmation borders, and tooltips.
 				</p>
 			</div>
 
@@ -96,9 +100,12 @@ export function PracticeForm() {
 						{/* Info Tooltip Under Input */}
 						<div className="group relative mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
 							<Info className="size-3.5 text-muted-foreground" />
-							<span>Display name shown on your public profile</span>
+							<span>
+								Display name shown on your public profile
+							</span>
 							<div className="pointer-events-none absolute bottom-full left-0 mb-1.5 hidden w-64 rounded-md border border-border bg-popover p-2 text-xs text-popover-foreground shadow-md group-hover:block transition-all z-10">
-								Your full name or legal registered business name for identification.
+								Your full name or legal registered business name
+								for identification.
 							</div>
 						</div>
 					</Field>
@@ -111,7 +118,9 @@ export function PracticeForm() {
 				name="email"
 				render={({ field, fieldState }) => (
 					<Field data-invalid={fieldState.invalid}>
-						<FieldLabel htmlFor={field.name}>Email Address</FieldLabel>
+						<FieldLabel htmlFor={field.name}>
+							Email Address
+						</FieldLabel>
 						<Input
 							{...field}
 							id={field.name}
@@ -157,9 +166,15 @@ export function PracticeForm() {
 								{/* Eye Toggle Button */}
 								<button
 									type="button"
-									onClick={() => setShowPassword(!showPassword)}
+									onClick={() =>
+										setShowPassword(!showPassword)
+									}
 									className="text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
-									aria-label={showPassword ? "Hide password" : "Show password"}
+									aria-label={
+										showPassword
+											? "Hide password"
+											: "Show password"
+									}
 								>
 									{showPassword ? (
 										<EyeOff className="size-4" />
@@ -178,7 +193,8 @@ export function PracticeForm() {
 								<span>Minimum 8 characters</span>
 								{/* Hover popup tooltip */}
 								<div className="pointer-events-none absolute bottom-full left-0 mb-1.5 hidden w-64 rounded-md border border-border bg-popover p-2 text-xs text-popover-foreground shadow-md group-hover:block transition-all z-10">
-									Password must be at least 8 characters long. Mix letters and numbers for best security.
+									Password must be at least 8 characters long.
+									Mix letters and numbers for best security.
 								</div>
 							</div>
 							<span
@@ -202,7 +218,9 @@ export function PracticeForm() {
 				name="confirmPassword"
 				render={({ field, fieldState }) => (
 					<Field data-invalid={fieldState.invalid}>
-						<FieldLabel htmlFor={field.name}>Confirm Password</FieldLabel>
+						<FieldLabel htmlFor={field.name}>
+							Confirm Password
+						</FieldLabel>
 						<div className="relative">
 							<Input
 								{...field}
@@ -226,10 +244,16 @@ export function PracticeForm() {
 								)}
 								<button
 									type="button"
-									onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+									onClick={() =>
+										setShowConfirmPassword(
+											!showConfirmPassword,
+										)
+									}
 									className="text-muted-foreground hover:text-foreground focus:outline-none transition-colors"
 									aria-label={
-										showConfirmPassword ? "Hide password" : "Show password"
+										showConfirmPassword
+											? "Hide password"
+											: "Show password"
 									}
 								>
 									{showConfirmPassword ? (
@@ -247,7 +271,9 @@ export function PracticeForm() {
 							<p
 								className={cn(
 									"text-xs mt-1",
-									isConfirmPasswordMatch ? "text-emerald-500" : "text-destructive",
+									isConfirmPasswordMatch
+										? "text-emerald-500"
+										: "text-destructive",
 								)}
 							>
 								{isConfirmPasswordMatch
@@ -259,7 +285,11 @@ export function PracticeForm() {
 				)}
 			/>
 
-			<Button type="submit" disabled={isSubmitting} className="w-full mt-4">
+			<Button
+				type="submit"
+				disabled={isSubmitting}
+				className="w-full mt-4"
+			>
 				Submit Test Form
 			</Button>
 		</form>

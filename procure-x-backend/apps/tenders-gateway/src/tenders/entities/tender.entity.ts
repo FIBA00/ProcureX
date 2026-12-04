@@ -13,6 +13,7 @@ import { BidEntity } from './bid.entity.js';
 export enum TenderStatus {
 	Draft = 'DRAFT',
 	Published = 'PUBLISHED',
+	Sealed = 'SEALED',
 	Closed = 'CLOSED',
 	TechOpened = 'TECH_OPENED',
 	FinOpened = 'FIN_OPENED',

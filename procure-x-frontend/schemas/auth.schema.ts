@@ -7,7 +7,7 @@ export const loginSchema = z.object({
 
 export const registerSchema = z
 	.object({
-		legalName: z.string().trim().min(5, "Enter at least 5 characters"),
+		name: z.string().trim().min(5, "Enter at least 5 characters"),
 		email: z.email("Enter a valid email address"),
 		password: z.string().min(8, "Enter at least 8 characters").max(72),
 		confirmPassword: z

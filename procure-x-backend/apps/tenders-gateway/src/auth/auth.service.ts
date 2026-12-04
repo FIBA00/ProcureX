@@ -1,17 +1,22 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+	Injectable,
+	NotFoundException,
+	UnauthorizedException,
+} from '@nestjs/common';
 import { Repository } from 'typeorm/repository/Repository.js';
 import { InjectRepository } from '@nestjs/typeorm';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import type { StringValue } from 'ms';
+import ms, { type StringValue } from 'ms';
 import * as bcrypt from 'bcryptjs';
 
 // ! internal imports
 import { SignUpDto } from './dto/signup.dto.js';
 import { UpdateAuthDto } from './dto/update-auth.dto.js';
-import { User, UserRole } from './entities/user.entity.js';
+import { User } from './entities/user.entity.js';
+import { UserRole } from './enums/user-roles.enum.js';
 // import { Vendor } from '../vendor/entities/vendor.entity.js';
-import { JwtPayload } from './auth.types.js';
+import type { JwtPayload } from './auth.types.js';
 import { QueryFailedError } from 'typeorm/error/index.js';
 
 @Injectable()
@@ -31,6 +36,8 @@ export class AuthService {
 		};
 		const accessToken = await this.jwt.signAsync(payload);
 
+		const refreshTokenExpiresIn =
+			this.config.get<string>('REFRESH_TOKEN_EXPIRES_IN') ?? '7d';
 		const refreshToken = await this.jwt.signAsync(
 			{
 				sub: user.id,
@@ -41,16 +48,16 @@ export class AuthService {
 				secret:
 					this.config.get<string>('REFRESH_TOKEN_SECRET') ??
 					this.config.getOrThrow<string>('JWT_SECRET'),
-				expiresIn:
-					(this.config.get<string>('REFRESH_TOKEN_EXPIRES_IN') ??
-						'7d') as StringValue,
+				expiresIn: refreshTokenExpiresIn as StringValue,
 			},
 		);
 
 		user.refreshTokenHash = await bcrypt.hash(refreshToken, 10);
-		user.refreshTokenExpiresAt = new Date(
-			Date.now() + 7 * 24 * 60 * 60 * 1000,
-		);
+		const refreshTokenLifetime = ms(refreshTokenExpiresIn as StringValue);
+		if (refreshTokenLifetime === undefined) {
+			throw new Error('Invalid REFRESH_TOKEN_EXPIRES_IN configuration');
+		}
+		user.refreshTokenExpiresAt = new Date(Date.now() + refreshTokenLifetime);
 		await this.users.save(user);
 
 		return { accessToken, refreshToken };
@@ -80,8 +87,29 @@ export class AuthService {
 				message: 'Email or password is incorrect',
 			});
 		}
-		const tokens = await this.issueTokens(user);
-		return { ...tokens, userId: user.id, role: user.role };
+		let tokens: Awaited<ReturnType<AuthService['issueTokens']>>;
+		try {
+			tokens = await this.issueTokens(user);
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error as QueryFailedError & { driverError?: { code?: string } })
+					.driverError?.code === '23505'
+			) {
+				throw new UnauthorizedException({
+					code: 'EMAIL_ALREADY_EXISTS',
+					message: 'Email already exists',
+				});
+			}
+			throw error;
+		}
+		return {
+			...tokens,
+			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
 	}
 
 	async signup(dto: SignUpDto) {
@@ -96,32 +124,38 @@ export class AuthService {
 		}
 		const passwordHash = await bcrypt.hash(dto.password, 10);
 		const user = this.users.create({
+			name: dto.name.trim(),
 			email: dto.email,
 			passwordHash,
-			role: UserRole.PROCUREMENT_OFFICER,
+			role: UserRole.Supplier, // default role for new users
 		});
-		// try {
-		// 	await this.users.save(user);
-		// 	const vendor = this.vendors.create({
-		// 		userId: user.id,
-		// 		legalCompanyName: dto.name,
-		// 	});
-		// 	await this.vendors.save(vendor);
-		// } catch (error) {
-		// 	if (
-		// 		error instanceof QueryFailedError &&
-		// 		(error as { code?: string }).code === '23505'
-		// 	) {
-		// 		throw new UnauthorizedException({
-		// 			code: 'EMAIL_ALREADY_EXISTS',
-		// 			message: 'Email already exists',
-		// 		});
-		// 	}
-		// 	throw error; // rethrow other errors
-		// }
+
+		// Persist first so the JWT payload gets the generated `id` as `sub`.
+		// Signing before save produced a token with no subject.
+		try {
+			await this.users.save(user);
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error as QueryFailedError & { driverError?: { code?: string } })
+					.driverError?.code === '23505'
+			) {
+				throw new UnauthorizedException({
+					code: 'EMAIL_ALREADY_EXISTS',
+					message: 'Email already exists',
+				});
+			}
+			throw error; // rethrow other errors
+		}
 
 		const tokens = await this.issueTokens(user);
-		return { ...tokens, userId: user.id, role: user.role };
+		return {
+			...tokens,
+			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
 	}
 
 	async refresh(refreshToken: string | undefined) {
@@ -171,7 +205,10 @@ export class AuthService {
 			});
 		}
 
-		const matches = await bcrypt.compare(refreshToken, user.refreshTokenHash);
+		const matches = await bcrypt.compare(
+			refreshToken,
+			user.refreshTokenHash,
+		);
 		if (!matches) {
 			throw new UnauthorizedException({
 				code: 'INVALID_REFRESH_TOKEN',
@@ -182,6 +219,33 @@ export class AuthService {
 		return {
 			...(await this.issueTokens(user)),
 			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
+	}
+
+	/** @description Loads the authenticated user from the database. */
+	async getProfile(id: string | undefined) {
+		if (!id) {
+			throw new UnauthorizedException({
+				code: 'INVALID_TOKEN',
+				message: 'Please sign in again',
+			});
+		}
+
+		const user = await this.users.findOneBy({ id });
+		if (!user) {
+			throw new UnauthorizedException({
+				code: 'USER_NOT_FOUND',
+				message: 'Please sign in again',
+			});
+		}
+
+		return {
+			userId: user.id,
+			email: user.email,
+			name: user.name,
 			role: user.role,
 		};
 	}
@@ -189,11 +253,14 @@ export class AuthService {
 	async logout(refreshToken: string | undefined) {
 		if (refreshToken) {
 			try {
-				const payload = await this.jwt.verifyAsync<JwtPayload>(refreshToken, {
-					secret:
-						this.config.get<string>('REFRESH_TOKEN_SECRET') ??
-						this.config.getOrThrow<string>('JWT_SECRET'),
-				});
+				const payload = await this.jwt.verifyAsync<JwtPayload>(
+					refreshToken,
+					{
+						secret:
+							this.config.get<string>('REFRESH_TOKEN_SECRET') ??
+							this.config.getOrThrow<string>('JWT_SECRET'),
+					},
+				);
 				await this.users.update(payload.sub, {
 					refreshTokenHash: null,
 					refreshTokenExpiresAt: null,
@@ -204,11 +271,53 @@ export class AuthService {
 		}
 	}
 
-	updateProfile(id: string, updateAuthDto: UpdateAuthDto) {
-		return `This action updates a #${id} auth`;
+	async updateProfile(id: string, updateAuthDto: UpdateAuthDto) {
+		const user = await this.users.findOneBy({ id });
+		if (!user) {
+			throw new NotFoundException('User not found');
+		}
+
+		const updates = updateAuthDto as unknown as Record<string, unknown>;
+		if (typeof updates.name === 'string' && updates.name.trim()) {
+			user.name = updates.name.trim();
+		}
+		if (typeof updates.email === 'string' && updates.email.trim()) {
+			user.email = updates.email.trim();
+		}
+		if (typeof updates.password === 'string' && updates.password.length > 0) {
+			user.passwordHash = await bcrypt.hash(updates.password, 10);
+		}
+
+		try {
+			await this.users.save(user);
+		} catch (error) {
+			if (
+				error instanceof QueryFailedError &&
+				(error as QueryFailedError & { driverError?: { code?: string } })
+					.driverError?.code === '23505'
+			) {
+				throw new UnauthorizedException({
+					code: 'EMAIL_ALREADY_EXISTS',
+					message: 'Email already exists',
+				});
+			}
+			throw error;
+		}
+
+		return {
+			userId: user.id,
+			email: user.email,
+			name: user.name,
+			role: user.role,
+		};
 	}
 
-	deleteAccount(id: string) {
-		return `This action removes a #${id} auth`;
+	async deleteAccount(id: string) {
+		const user = await this.users.findOneBy({ id });
+		if (!user) {
+			throw new NotFoundException('User not found');
+		}
+		await this.users.remove(user);
+		return { message: 'Account deleted successfully' };
 	}
 }

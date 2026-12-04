@@ -1,13 +1,15 @@
 import { createHash } from 'crypto';
 
 import { BadRequestException, NotFoundException } from '@nestjs/common';
-import { ICommandHandler } from '@nestjs/cqrs';
+import { CommandHandler } from '@nestjs/cqrs';
+import type { ICommandHandler } from '@nestjs/cqrs';
 import { DataSource } from 'typeorm';
 
 import {
 	OutboxEntity,
 	OutboxStatus,
 } from '../../../common/outbox/outbox.entity.js';
+import { ViewRefresherService } from '../../../tenders/tasks/view-refresher.task.js';
 import { BidEntity, BidStatus } from '../../entities/bid.entity.js';
 import {
 	FinancialEnvelopeEntity,
@@ -16,8 +18,12 @@ import {
 import { TenderEntity } from '../../entities/tender.entity.js';
 import { SealBidCommand } from '../impl/tender.commands.js';
 
+@CommandHandler(SealBidCommand)
 export class SealBidHandler implements ICommandHandler<SealBidCommand> {
-	constructor(private readonly dataSource: DataSource) {}
+	constructor(
+		private readonly dataSource: DataSource,
+		private readonly viewRefresher: ViewRefresherService,
+	) {}
 	async execute(command: SealBidCommand) {
 		const {
 			tenderId,
@@ -69,7 +75,7 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 				)
 				.digest('hex');
 
-			// 6. save base bid record
+			// 6. save base bid record (supplier's bid is SEALED, tender stays PUBLISHED)
 			const bid = manager.create(BidEntity, {
 				tenderId: { id: tenderId },
 				supplierId,
@@ -77,6 +83,9 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 				submissionHash: receiptHash,
 			});
 			const savedBid = await manager.save(BidEntity, bid);
+
+			// Tender stays PUBLISHED so other suppliers can still submit bids.
+			// Only the officer seals/closes the tender via a separate endpoint.
 
 			// 7. Envelope 1: Technical Proposal
 			const techEnvelope = manager.create(TechnicalEnvelopeEntity, {
@@ -89,14 +98,14 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 			// 8. Envelope 2: Encrypted Financial Proposal
 			const finEnvelope = manager.create(FinancialEnvelopeEntity, {
 				bidId: savedBid.id,
-				encryptedFinancialPayload,
+				encryptedPayload: encryptedFinancialPayload,
 				isDecrypted: false,
 			});
 			await manager.save(FinancialEnvelopeEntity, finEnvelope);
 
 			// 9. Transactional outbox event
 			const outboxEvent = manager.create(OutboxEntity, {
-				aggreagateType: 'Bid',
+				aggregateType: 'Bid',
 				aggregateId: savedBid.id,
 				eventType: 'bid.sealed',
 				payload: {
@@ -110,6 +119,7 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 			});
 
 			await manager.save(OutboxEntity, outboxEvent);
+			await this.viewRefresher.refreshTenderAnalytics();
 			return {
 				bidId: savedBid.id,
 				submisssionHash: receiptHash,

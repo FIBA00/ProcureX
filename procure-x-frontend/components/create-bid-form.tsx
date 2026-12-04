@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateBidSubmissionMutation } from "@/store/features/bidding/bid-submissions-api";
@@ -8,10 +7,8 @@ import {
 	bidSubmissionSchema,
 	type BidSubmissionValues,
 } from "@/schemas/bid-submission.schema";
-import type { ApiErrorBody } from "@/lib/api-error";
 import { handleSubmitError } from "@/lib/handle-submit-error";
 import { toast } from "sonner";
-import { ApiErrorAlertDialog } from "@/components/api-error-alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -21,9 +18,7 @@ interface CreateBidFormProps {
 }
 
 export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
-	const [file, setFile] = useState<File | null>(null);
 	const [createBidSubmission] = useCreateBidSubmissionMutation();
-	const [dialogError, setDialogError] = useState<ApiErrorBody | null>(null);
 	const {
 		handleSubmit,
 		register,
@@ -46,22 +41,16 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 			reset();
 			onSuccess?.();
 		} catch (error) {
-			handleSubmitError(error, {
-				setError,
-				onBlockingError: setDialogError,
-			});
+			handleSubmitError(error, { setError });
 		}
 	};
 
 	return (
 		<div className="mx-auto w-full max-w-2xl text-card-foreground">
-			<form
-				onSubmit={handleSubmit(onSubmit)}
-				className="space-y-4"
-			>
+			<form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
 				{/* Tender Reference Number */}
 				<div>
-					<label className="mb-2 block text-sm font-semibold text-card-foreground">
+					<label className="mb-1.5 block text-sm font-medium text-card-foreground">
 						Tender reference number
 					</label>
 					<Input
@@ -79,7 +68,7 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 
 				{/* Company Name */}
 				<div>
-					<label className="mb-2 block text-sm font-semibold text-card-foreground">
+					<label className="mb-1.5 block text-sm font-medium text-card-foreground">
 						Company name
 					</label>
 					<Input
@@ -95,7 +84,7 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 
 				{/* Bid Amount */}
 				<div>
-					<label className="mb-2 block text-sm font-semibold text-card-foreground">
+					<label className="mb-1.5 block text-sm font-medium text-card-foreground">
 						Bid amount
 					</label>
 					<Input
@@ -110,7 +99,7 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 				</div>
 
 				{errors.root && (
-					<p className="rounded-lg border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+					<p className="rounded-md border border-destructive/20 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
 						{errors.root.message}
 					</p>
 				)}
@@ -125,19 +114,11 @@ export function CreateBidForm({ onSuccess, onCancel }: CreateBidFormProps) {
 							Cancel
 						</Button>
 					)}
-					<Button
-						type="submit"
-						disabled={isSubmitting}
-					>
-						{isSubmitting ? "Submitting..." : "Submit Bid"}
+					<Button type="submit" disabled={isSubmitting}>
+						{isSubmitting ? "Submitting..." : "Submit bid"}
 					</Button>
 				</div>
 			</form>
-
-			<ApiErrorAlertDialog
-				error={dialogError}
-				onClose={() => setDialogError(null)}
-			/>
 		</div>
 	);
 }

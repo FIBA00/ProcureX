@@ -1,10 +1,15 @@
-import { Logger } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 
-export class ViewRefresherService {
+@Injectable()
+export class ViewRefresherService implements OnModuleInit {
 	private readonly logger = new Logger(ViewRefresherService.name);
 
 	constructor(private readonly dataSource: DataSource) {}
+
+	async onModuleInit() {
+		await this.refreshTenderAnalytics();
+	}
 
 	/**
 	 * Refreshes the on-disk materialized view

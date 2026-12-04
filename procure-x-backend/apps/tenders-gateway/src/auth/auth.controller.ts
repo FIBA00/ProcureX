@@ -1,24 +1,27 @@
+// apps/tenders-gateway/src/auth/auth.controller.ts
 import {
-	Controller,
-	Get,
-	Post,
 	Body,
-	Patch,
-	Param,
+	Controller,
 	Delete,
-	Res,
+	Get,
 	HttpCode,
+	Param,
+	Patch,
+	Post,
 	Req,
+	Res,
+	UseGuards,
+	ForbiddenException,
 } from '@nestjs/common';
-import type { Response } from 'express';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import { AuthService } from './auth.service.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { UpdateAuthDto } from './dto/update-auth.dto.js';
 import { LoginDto } from './dto/login.dto.js';
 import { CurrentUser } from './decorators/current-user.decorator.js';
 import { Public } from './decorators/public.decorator.js';
-
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import type { JwtPayload } from './auth.types.js';
 import {
 	clearAuthCookies,
 	setAuthCookie,
@@ -26,6 +29,7 @@ import {
 } from './set-auth-cookie.js';
 
 @Controller({ path: 'auth', version: '1' })
+@UseGuards(JwtAuthGuard)
 export class AuthController {
 	constructor(private readonly auth: AuthService) {}
 
@@ -36,17 +40,13 @@ export class AuthController {
 		@Body() dto: SignUpDto,
 		@Res({ passthrough: true }) res: Response,
 	) {
-		const { accessToken, refreshToken, userId, role } =
+		const { accessToken, refreshToken, userId, email, name, role } =
 			await this.auth.signup(dto);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, refreshToken);
-		return { accessToken, user: { userId, role } };
+		return { accessToken, user: { userId, email, name, role } };
 	}
 
-	/** @description Logs in a user with the given email and password.
-	 * @param dto The login credentials.
-	 * @returns A promise that resolves to the user's access token, user ID, and role.
-	 */
 	@Public()
 	@Post('login')
 	@HttpCode(200)
@@ -54,11 +54,11 @@ export class AuthController {
 		@Body() dto: LoginDto,
 		@Res({ passthrough: true }) res: Response,
 	) {
-		const { accessToken, refreshToken, userId, role } =
+		const { accessToken, refreshToken, userId, email, name, role } =
 			await this.auth.login(dto.email, dto.password);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, refreshToken);
-		return { accessToken, user: { userId, role } };
+		return { accessToken, user: { userId, email, name, role } };
 	}
 
 	@Public()
@@ -73,11 +73,13 @@ export class AuthController {
 			accessToken,
 			refreshToken: nextRefreshToken,
 			userId,
+			email,
+			name,
 			role,
 		} = await this.auth.refresh(refreshToken);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, nextRefreshToken);
-		return { accessToken, user: { userId, role } };
+		return { accessToken, user: { userId, email, name, role } };
 	}
 
 	@Public()
@@ -95,20 +97,34 @@ export class AuthController {
 
 	@Get('me')
 	@HttpCode(200)
-	me(@CurrentUser() user: { userId: number; role: string }) {
-		return { message: 'User retrieved successfully', user: user };
+	async me(@CurrentUser() user: JwtPayload) {
+		return {
+			message: 'User retrieved successfully',
+			user: await this.auth.getProfile(user?.sub),
+		};
 	}
 
 	@Patch(':id')
 	updateProfile(
 		@Param('id') id: string,
 		@Body() updateAuthDto: UpdateAuthDto,
+		@CurrentUser() user: JwtPayload,
 	) {
+		if (user.sub !== id) {
+			throw new ForbiddenException(
+				'You are not authorized to update this profile.',
+			);
+		}
 		return this.auth.updateProfile(id, updateAuthDto);
 	}
 
 	@Delete(':id')
-	deleteAccount(@Param('id') id: string) {
+	deleteAccount(@Param('id') id: string, @CurrentUser() user: JwtPayload) {
+		if (user.sub !== id) {
+			throw new ForbiddenException(
+				'You are not authorized to delete this account.',
+			);
+		}
 		return this.auth.deleteAccount(id);
 	}
 }

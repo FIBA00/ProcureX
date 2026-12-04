@@ -15,7 +15,11 @@ const commonVendorFields = {
 export const vendorSchema = z.discriminatedUnion("vendorType", [
 	z.object({
 		vendorType: z.literal("INDIVIDUAL"),
-		fullName: z.string().trim().min(2, "Enter at least 2 characters").max(120, "Enter at most 120 characters"),
+		fullName: z
+			.string()
+			.trim()
+			.min(2, "Enter at least 2 characters")
+			.max(120, "Enter at most 120 characters"),
 		legalCompanyName: z.string().trim().optional(),
 		...commonVendorFields,
 	}),

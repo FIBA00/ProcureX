@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useGetMeQuery } from "@/store/features/auth/auth-api";
 import { useCurrentUser } from "@/store/features/auth/use-current-user";
 import { useAppSelector } from "@/store/hooks";
+import { FullScreenLoader } from "@/components/FullScreenLoader";
 
 export function AuthBootstrap({ children }: { children: React.ReactNode }) {
 	const { isLoading } = useGetMeQuery();
@@ -20,7 +21,7 @@ export function AuthBootstrap({ children }: { children: React.ReactNode }) {
 	}, [hydrated, pathname, router, user]);
 
 	if (!hydrated || isLoading || !user) {
-		return <p className="p-8 text-sm text-muted-foreground">Checking your session...</p>;
+		return <FullScreenLoader label="Checking your session..." />;
 	}
 
 	return children;

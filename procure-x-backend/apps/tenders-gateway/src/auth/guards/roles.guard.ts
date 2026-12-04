@@ -1,12 +1,14 @@
-import type { Reflector } from '@nestjs/core';
+import { Reflector } from '@nestjs/core';
 import { ROLES_KEY, type UserRole } from '../decorators/roles.decorator.js';
 import {
 	ForbiddenException,
+	Injectable,
 	type CanActivate,
 	type ExecutionContext,
 } from '@nestjs/common';
-import type { JwtPayload } from '../decorators/current-user.decorator.js';
+import type { JwtPayload } from '../auth.types.js';
 
+@Injectable()
 export class RolesGuard implements CanActivate {
 	constructor(private readonly reflector: Reflector) {}
 

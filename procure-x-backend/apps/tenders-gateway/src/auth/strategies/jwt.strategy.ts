@@ -1,22 +1,29 @@
-import { Injectable, UnauthorizedException } from "@nestjs/common";
-
-
+// apps/tenders-gateway/src/auth/strategies/jwt.strategy.ts
+import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { PassportStrategy } from '@nestjs/passport';
+import { Strategy, ExtractJwt } from 'passport-jwt';
+import { ConfigService } from '@nestjs/config';
+import type { JwtPayload } from '../auth.types.js';
 
 @Injectable()
-export class JwtStrategy extends PassportStrategy(Strategy) 
-{
-	constructor(){
+export class JwtStrategy extends PassportStrategy(Strategy) {
+	constructor(config: ConfigService) {
 		super({
-			jwtFromRequest: ExtractJwt.fromAuthHeadersAsBearerToken(),
+			jwtFromRequest: ExtractJwt.fromExtractors([
+				ExtractJwt.fromAuthHeaderAsBearerToken(),
+				(request) => request?.cookies?.access_token ?? null,
+			]),
 			ignoreExpiration: false,
-			secretOrKey: process.env.JWT_SECRET, ?? "procure-x-secret-key-2026",
-		})
+			secretOrKey: config.getOrThrow<string>('JWT_SECRET'),
+		});
 	}
 
-	async validate(payload: JwtPaylod): Promise<JwtPayload>{
-		if (!payload || !payload.role){
-			throw new UnauthorizedException('Malformed or Invalid token payload');
+	async validate(payload: JwtPayload): Promise<JwtPayload> {
+		if (!payload || !payload.role) {
+			throw new UnauthorizedException(
+				'Malformed or invalid token payload',
+			);
 		}
-		return payload
+		return payload;
 	}
 }

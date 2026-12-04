@@ -12,9 +12,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { registerSchema, type RegisterValues } from "@/schemas/auth.schema";
-import { ApiErrorAlertDialog } from "@/components/api-error-alert-dialog";
 import { useRegisterMutation } from "@/store/features/auth/auth-api";
-import type { ApiErrorBody } from "@/lib/api-error";
 import { handleSubmitError } from "@/lib/handle-submit-error";
 import { cn } from "cn";
 
@@ -22,7 +20,6 @@ export default function RegisterForm() {
 	const router = useRouter();
 	const [showPassword, setShowPassword] = useState(false);
 	const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-	const [dialogError, setDialogError] = useState<ApiErrorBody | null>(null);
 	const [signup] = useRegisterMutation();
 
 	const {
@@ -36,7 +33,7 @@ export default function RegisterForm() {
 		resolver: zodResolver(registerSchema),
 		mode: "onChange",
 		defaultValues: {
-			legalName: "",
+			name: "",
 			email: "",
 			password: "",
 			confirmPassword: "",
@@ -60,38 +57,37 @@ export default function RegisterForm() {
 		} catch (error) {
 			handleSubmitError(error, {
 				setError,
-				onBlockingError: setDialogError,
+				codeToField: { EMAIL_ALREADY_EXISTS: "email" },
 			});
 		}
 	};
 
 	return (
-		<div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 text-card-foreground shadow-lg sm:p-8">
+		<div className="w-full max-w-md rounded-xl border border-border bg-card p-6 text-card-foreground shadow-sm sm:p-8">
 			<div className="mb-6 space-y-1.5">
-				<h1 className="text-2xl font-bold tracking-tight text-foreground">
+				<h1 className="text-xl font-semibold tracking-tight text-foreground sm:text-2xl">
 					Create an account
 				</h1>
 				<p className="text-sm text-muted-foreground">
-					Register as a vendor to submit bids and access the platform.
+					Create an account to manage tenders and bids.
 				</p>
 			</div>
 
 			<form
 				onSubmit={handleSubmit(onSubmit)}
 				noValidate
-				className="space-y-4"
+				className="space-y-5"
 			>
 				<Controller
 					control={control}
-					name="legalName"
+					name="name"
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
-							<FieldLabel htmlFor="legalName">Legal Name</FieldLabel>
+							<FieldLabel htmlFor="name">Full name</FieldLabel>
 							<Input
 								{...field}
-								id="legalName"
-								placeholder="Company or individual legal name"
-								className="rounded-md"
+								id="name"
+								placeholder="Full name"
 							/>
 							<FieldError>{fieldState.error?.message}</FieldError>
 						</Field>
@@ -108,8 +104,7 @@ export default function RegisterForm() {
 								{...field}
 								id="email"
 								type="email"
-								placeholder="Enter your email"
-								className="rounded-md"
+								placeholder="you@company.com"
 							/>
 							<FieldError>{fieldState.error?.message}</FieldError>
 						</Field>
@@ -129,7 +124,7 @@ export default function RegisterForm() {
 									type={showPassword ? "text" : "password"}
 									placeholder="Create a password (min 8 chars)"
 									className={cn(
-										"pr-20 rounded-md transition-colors",
+										"pr-20 transition-colors",
 										isPasswordLengthValid &&
 											"border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
 									)}
@@ -191,7 +186,7 @@ export default function RegisterForm() {
 					render={({ field, fieldState }) => (
 						<Field data-invalid={fieldState.invalid}>
 							<FieldLabel htmlFor="confirmPassword">
-								Confirm Password
+								Confirm password
 							</FieldLabel>
 							<div className="relative">
 								<Input
@@ -204,7 +199,7 @@ export default function RegisterForm() {
 									}
 									placeholder="Confirm your password"
 									className={cn(
-										"pr-20 rounded-md transition-colors",
+										"pr-20 transition-colors",
 										isConfirmPasswordMatch &&
 											"border-emerald-500 focus-visible:border-emerald-500 focus-visible:ring-emerald-500/20",
 									)}
@@ -245,12 +240,12 @@ export default function RegisterForm() {
 				<Button
 					type="submit"
 					disabled={isSubmitting}
-					className="w-full mt-2"
+					className="w-full"
 				>
 					{isSubmitting ? "Registering..." : "Sign up"}
 				</Button>
 
-				<div className="flex items-center justify-between border-t border-border pt-4 text-sm text-muted-foreground">
+				<div className="flex items-center justify-between border-t border-border pt-5 text-sm text-muted-foreground">
 					<span>Already have an account?</span>
 					<Link
 						href="/login"
@@ -263,11 +258,6 @@ export default function RegisterForm() {
 					</Link>
 				</div>
 			</form>
-
-			<ApiErrorAlertDialog
-				error={dialogError}
-				onClose={() => setDialogError(null)}
-			/>
 		</div>
 	);
 }

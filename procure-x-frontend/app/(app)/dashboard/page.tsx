@@ -1,19 +1,15 @@
+"use client";
+
 import Link from "next/link";
 import {
 	ArrowUpRight,
 	Building2,
-	ClipboardList,
 	FileText,
 	ShoppingBasket,
 } from "lucide-react";
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 
 const sections = [
-	{
-		title: "New requisition",
-		description: "Start a tender and keep it private as a draft.",
-		href: "/tenders/create",
-		icon: ClipboardList,
-	},
 	{
 		title: "Tenders",
 		description: "Browse and manage procurement opportunities.",
@@ -35,21 +31,33 @@ const sections = [
 ];
 
 export default function DashboardPage() {
+	const currentUser = useCurrentUser();
+	const role = currentUser?.role;
+
+	const isSupplier = role === "supplier";
+
+	const visibleSections = sections.filter((s) => {
+		if (isSupplier && s.href === "/vendors") {
+			return false;
+		}
+		return true;
+	});
+
 	return (
 		<section className="flex min-h-[calc(100svh-8rem)] w-full flex-col gap-6">
 			<header>
-				<p className="text-sm font-medium text-muted-foreground">
-					Perago workspace
+				<p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+					ProcureX workspace
 				</p>
-				<h1 className="mt-1 text-3xl font-semibold tracking-tight">
+				<h1 className="mt-1.5 text-2xl font-semibold tracking-tight sm:text-3xl">
 					Dashboard
 				</h1>
-				<p className="mt-1 text-muted-foreground">
+				<p className="mt-1.5 text-sm text-muted-foreground sm:text-base">
 					Choose a workspace to continue.
 				</p>
 			</header>
 
-			<div className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+			<div className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
 				{sections.map(({ title, description, href, icon: Icon }) => (
 					<Link
 						key={href}

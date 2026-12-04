@@ -1,4 +1,4 @@
-import { UserRole } from './entities/user.entity.js';
+import type { UserRole } from './enums/user-roles.enum.js';
 
 export interface JwtPayload {
 	sub: string;
@@ -10,5 +10,6 @@ export interface JwtPayload {
 export interface AuthUser {
 	userId: string;
 	email: string;
+	name: string;
 	role: UserRole;
 }

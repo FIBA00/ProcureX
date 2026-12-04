@@ -1,5 +1,7 @@
 import { Command } from '@nestjs/cqrs';
 
+import { TenderStatus } from '../../entities/tender.entity.js';
+
 // 1. Create Tender (Starts in DRAFT state)
 export class CreateTenderCommand extends Command<{
 	id: string;
@@ -42,6 +44,22 @@ export class SealBidCommand extends Command<{
 		public readonly s3DocumentKey: string,
 		public readonly sha256Checksum: string,
 		public readonly encryptedFinancialPayload: string,
+	) {
+		super();
+	}
+}
+
+// 4. Close Tender (Officer seals the tender: PUBLISHED -> SEALED,
+//   no more bids accepted after this point)
+export class CloseTenderCommand extends Command<{
+	tenderId: string;
+	status: TenderStatus.Sealed;
+	sealedBy: string;
+	sealedAt: Date;
+}> {
+	constructor(
+		public readonly tenderId: string,
+		public readonly officerId: string,
 	) {
 		super();
 	}

@@ -4,7 +4,6 @@ import Link from "next/link";
 import {
 	BarChart3,
 	Building2,
-	ClipboardList,
 	FileText,
 	LayoutDashboard,
 	ShoppingBasket,
@@ -26,7 +25,6 @@ import {
 
 const navigation = [
 	{ title: "Dashboard", url: "/dashboard", icon: <LayoutDashboard /> },
-	{ title: "New requisition", url: "/tenders/create", icon: <ClipboardList /> },
 	{ title: "Tenders", url: "/tenders", icon: <ShoppingBasket /> },
 	{ title: "Bids", url: "/bids", icon: <FileText /> },
 	{ title: "Vendors", url: "/vendors", icon: <Building2 /> },
@@ -35,6 +33,16 @@ const navigation = [
 
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 	const user = useCurrentUser();
+	const role = user?.role;
+
+	const isSupplier = role === "supplier";
+
+	const filteredNavigation = navigation.filter((item) => {
+		if (isSupplier) {
+			return item.url !== "/vendors" && item.url !== "/analytics";
+		}
+		return true;
+	});
 
 	return (
 		<Sidebar collapsible="icon" {...props}>
@@ -55,11 +63,9 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
 				</SidebarMenu>
 			</SidebarHeader>
 			<SidebarContent>
-				<NavMain items={navigation} />
+				<NavMain items={filteredNavigation} />
 			</SidebarContent>
-			<SidebarFooter>
-				{user && <NavUser user={user} />}
-			</SidebarFooter>
+			<SidebarFooter>{user && <NavUser user={user} />}</SidebarFooter>
 			<SidebarRail />
 		</Sidebar>
 	);

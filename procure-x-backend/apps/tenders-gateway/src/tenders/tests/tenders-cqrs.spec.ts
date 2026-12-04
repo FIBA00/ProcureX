@@ -1,4 +1,4 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 import { PublishTenderHandler } from '../commands/handlers/publish-tender.handler.js';
@@ -13,21 +13,32 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 
 	beforeEach(() => {
 		mockBillingClient = {
-			send: vi.fn().mockReturnValue(
-				of({ isApproved: true, escrowReference: 'ESCROW-999' }),
-			),
+			send: vi
+				.fn()
+				.mockReturnValue(
+					of({ isApproved: true, escrowReference: 'ESCROW-999' }),
+				),
 		};
 		mockEntityManager = {
 			findOne: vi.fn(),
-			save: vi.fn().mockImplementation((_, entity) => Promise.resolve(entity)),
-			create: vi
+			save: vi
 				.fn()
-				.mockImplementation((_, data) => ({ id: 'outbox-uuid', ...data })),
+				.mockImplementation((_, entity) => Promise.resolve(entity)),
+			create: vi.fn().mockImplementation((_, data) => ({
+				id: 'outbox-uuid',
+				...data,
+			})),
 		};
 		mockDataSource = {
-			transaction: vi.fn().mockImplementation((cb) => cb(mockEntityManager)),
+			transaction: vi
+				.fn()
+				.mockImplementation((cb) => cb(mockEntityManager)),
 		};
-		handler = new PublishTenderHandler(mockDataSource, mockBillingClient);
+		handler = new PublishTenderHandler(
+			mockDataSource,
+			{ refreshTenderAnalytics: vi.fn() },
+			mockBillingClient,
+		);
 	});
 
 	it('should reject publishing if tender is not in DRAFT status', async () => {
@@ -38,7 +49,10 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		});
 		const command = new PublisherTenderCommand('tender-1', 'officer-1');
 
-		await expect(handler.execute(command)).rejects.toThrow(BadRequestException);
+		await expect(handler.execute(command)).rejects.toThrow(
+			ConflictException,
+		);
+		expect(mockBillingClient.send).not.toHaveBeenCalled();
 	});
 
 	it('should reject publishing if the closing deadline is in the past', async () => {
@@ -49,7 +63,9 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		});
 		const command = new PublisherTenderCommand('tender-1', 'officer-1');
 
-		await expect(handler.execute(command)).rejects.toThrow(BadRequestException);
+		await expect(handler.execute(command)).rejects.toThrow(
+			BadRequestException,
+		);
 	});
 
 	it('should verify escrow via TCP RPC and commit status with outbox event', async () => {
@@ -69,8 +85,12 @@ describe('PublishTenderHandler (CQRS Write Stack & FSM)', () => {
 		expect(result.escrowRef).toBe('ESCROW-999');
 		expect(mockBillingClient.send).toHaveBeenCalledWith(
 			{ cmd: 'verify_budget_escrow' },
-			expect.anything(),
+			{
+				tenderId: 'tender-1',
+				referenceNumber: 'REF-2026-001',
+				estimateBudget: '500000.0000',
+			},
 		);
-		expect(mockEntityManager.save).toHaveBeenCalledTimes(2);
+		expect(mockEntityManager.save).toHaveBeenCalledTimes(3);
 	});
 });
