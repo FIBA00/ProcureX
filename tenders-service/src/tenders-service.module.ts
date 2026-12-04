@@ -10,9 +10,8 @@ import { OutboxEntity } from './common/outbox/outbox.entity.js';
 // Sub-modules
 import { S3Module } from './common/s3/s3.module.js';
 import { tendersDatabaseOptions } from './database.config.js';
-// ! Gateway core
+// Tenders API
 import { TendersController } from './tenders.controller.js';
-import { TendersService } from './tenders.service.js';
 import { CreateTenderHandler } from './tenders/commands/handlers/create-tender.handler.js';
 import { CloseTenderHandler } from './tenders/commands/handlers/close-tender.handler.js';
 import { PublishTenderHandler } from './tenders/commands/handlers/publish-tender.handler.js';
@@ -99,9 +98,7 @@ import { AuthorizationModule } from './auth/authorization.module.js';
 		GetTendersHandler,
 		OutboxRelayService,
 		ViewRefresherService,
-		TendersService,
 		VendorService,
 	],
-	exports: [TendersService],
 })
 export class TendersServiceModule {}

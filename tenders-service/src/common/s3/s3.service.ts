@@ -23,7 +23,7 @@ export class S3Service {
 			process.env.S3_BUCKET_NAME ??
 			process.env.S3_BUCKET ??
 			process.env.AWS_S3_BUCKET_NAME ??
-			'tenders-gateway-bucket';
+			'tenders-service-bucket';
 		const endpoint = process.env.S3_ENDPOINT ?? undefined;
 		const accessKeyId =
 			process.env.S3_ACCESS_KEY_ID ??

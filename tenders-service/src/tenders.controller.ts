@@ -33,16 +33,13 @@ import { GetTenderBidsQuery } from './tenders/queries/impl/get-tender-bids.query
 import { GetMyBidsQuery } from './tenders/queries/impl/get-my-bids.query.js';
 import { GetTenderByIdQuery } from './tenders/queries/impl/get-tender-by-id.query.js';
 import { GetTendersQuery } from './tenders/queries/impl/get-tenders.query.js';
-import { TendersService } from './tenders.service.js';
-import { Public } from './auth/decorators/public.decorator.js';
 
 @Controller({ path: 'tenders', version: '1' })
-@UseGuards(JwtAuthGuard, RolesGuard) // Global protection across Gateway routes
+@UseGuards(JwtAuthGuard, RolesGuard)
 export class TendersController {
 	constructor(
 		private readonly commandBus: CommandBus,
 		private readonly queryBus: QueryBus,
-		private readonly tendersService: TendersService,
 		private readonly s3Service: S3Service,
 	) {}
 
@@ -190,11 +187,5 @@ export class TendersController {
 		return this.queryBus.execute(
 			new GetTenderByIdQuery(id, user.sub, user.role),
 		);
-	}
-
-	@Get('health')
-	@Public()
-	getHello(): string {
-		return this.tendersService.getHello();
 	}
 }

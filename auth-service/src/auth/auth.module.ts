@@ -34,6 +34,5 @@ import { User } from './entities/user.entity.js';
 	],
 	controllers: [AuthController],
 	providers: [AuthService, JwtStrategy, JwtAuthGuard],
-	exports: [AuthService, JwtAuthGuard],
 })
 export class AuthModule {}

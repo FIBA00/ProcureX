@@ -5,11 +5,10 @@ import { AuthorizationModule } from './auth/authorization.module.js';
 import { NotificationsController } from './notifications/notifications.controller.js';
 import { NotificationsService } from './notifications/notifications.service.js';
 import { NotificationWorkerController } from './notification-worker.controller.js';
-import { NotificationWorkerService } from './notification-worker.service.js';
 
 @Module({
 	imports: [ConfigModule.forRoot({ isGlobal: true }), AuthorizationModule],
 	controllers: [NotificationWorkerController, NotificationsController],
-	providers: [NotificationWorkerService, NotificationsService],
+	providers: [NotificationsService],
 })
-export class NotificationWorkerModule {}
+export class NotificationServiceModule {}

@@ -2,6 +2,7 @@ import { RmqContext } from '@nestjs/microservices';
 import { describe, expect, it, vi } from 'vitest';
 
 import { NotificationWorkerController } from './notification-worker.controller.js';
+import { NotificationsService } from './notifications/notifications.service.js';
 
 describe('NotificationWorkerController', () => {
 	it('acknowledges bid.sealed after processing the receipt', async () => {
@@ -14,7 +15,9 @@ describe('NotificationWorkerController', () => {
 			getChannelRef: () => channel,
 			getMessage: () => message,
 		} as RmqContext;
-		const controller = new NotificationWorkerController();
+		const controller = new NotificationWorkerController(
+			new NotificationsService(),
+		);
 
 		await controller.handleBidSealed(
 			{

@@ -1,7 +1,5 @@
-import { Controller, Get, Logger } from '@nestjs/common';
+import { Controller, Logger } from '@nestjs/common';
 import { MessagePattern, Payload } from '@nestjs/microservices';
-
-import { BillingServiceService } from './billing-service.service.js';
 
 export interface VerifyBudgetPayload {
 	tenderId: string;

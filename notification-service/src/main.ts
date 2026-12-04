@@ -1,15 +1,16 @@
+import 'dotenv/config';
 import { Logger, VersioningType } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Transport } from '@nestjs/microservices';
 import type { RmqOptions } from '@nestjs/microservices';
 import cookieParser from 'cookie-parser';
 
-import { NotificationWorkerModule } from './notification-worker.module.js';
+import { NotificationServiceModule } from './notification-service.module.js';
 
 async function bootstrap() {
-	const logger = new Logger('NotificationWorker');
+	const logger = new Logger('NotificationService');
 
-	const app = await NestFactory.create(NotificationWorkerModule);
+	const app = await NestFactory.create(NotificationServiceModule);
 	app.use(cookieParser());
 	app.setGlobalPrefix('api');
 	app.enableVersioning({ type: VersioningType.URI });
