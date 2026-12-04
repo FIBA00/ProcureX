@@ -5,9 +5,11 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { BidSubmissionVault } from "@/components/BidSubmissionVault";
+import { toast } from "sonner";
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 import {
 	useGetTenderByIdQuery,
-	useGetTenderBillingQuery,
+	useCloseTenderMutation,
 } from "@/store/features/tenders/tenders-api";
 
 function formatAmount(value: string) {
@@ -28,6 +30,28 @@ export default function TenderDetailsPage({
 	const { id } = use(params);
 	const { data: detail, isLoading, isError } = useGetTenderByIdQuery(id);
 	const tender = detail ?? null;
+	const currentUser = useCurrentUser();
+	const isOfficer =
+		currentUser?.role === "procurement_officer" ||
+		currentUser?.role === "admin";
+
+	const [closeTender] = useCloseTenderMutation();
+
+	const handleCloseTender = async () => {
+		const toastId = toast.loading("Closing tender...");
+		try {
+			const result = await closeTender(tender!.id).unwrap();
+			toast.success(
+				`Tender sealed. Status: ${result.status}`,
+				{ id: toastId },
+			);
+		} catch (error) {
+			toast.error(
+				error instanceof Error ? error.message : "Failed to close tender.",
+				{ id: toastId },
+			);
+		}
+	};
 
 	return (
 		<section className="mx-auto w-full max-w-5xl space-y-6">
@@ -115,6 +139,18 @@ export default function TenderDetailsPage({
 										View billing
 									</Link>
 								)}
+								{tender.status.toUpperCase() === "PUBLISHED" &&
+									isOfficer && !tender.expired && (
+										<button
+											type="button"
+											className={buttonVariants({
+												variant: "destructive",
+											})}
+											onClick={handleCloseTender}
+										>
+											Close tender
+										</button>
+									)}
 							</div>
 						</div>
 						<dl className="mt-6 grid gap-5 border-t pt-5 sm:grid-cols-3">
@@ -145,21 +181,15 @@ export default function TenderDetailsPage({
 						</dl>
 					</div>
 
-					{tender.status.toUpperCase() === "PUBLISHED" && (
-						<div className="rounded-xl border bg-card p-5 sm:p-6">
-							<h2 className="text-base font-semibold mb-4">
-								Seal your bid
-							</h2>
-							{tender.expired ? (
-								<div className="rounded-md border border-destructive/50 bg-destructive/50 px-3 py-2 text-xs text-destructive">
-									This tender&apos;s bidding deadline has
-									passed. Upload and sealing are disabled.
-								</div>
-							) : (
+					{tender.status.toUpperCase() === "PUBLISHED" &&
+						!tender.expired && (
+							<div className="rounded-xl border bg-card p-5 sm:p-6">
+								<h2 className="text-base font-semibold mb-4">
+									Bid submissions
+								</h2>
 								<BidSubmissionVault tenderId={tender.id} />
-							)}
-						</div>
-					)}
+							</div>
+						)}
 				</div>
 			)}
 		</section>

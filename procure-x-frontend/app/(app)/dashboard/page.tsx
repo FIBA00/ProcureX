@@ -5,6 +5,7 @@ import {
 	FileText,
 	ShoppingBasket,
 } from "lucide-react";
+import { useCurrentUser } from "@/store/features/auth/use-current-user";
 
 // Opt out of instant-navigation validation for this static dashboard shell.
 export const instant = false;
@@ -31,6 +32,16 @@ const sections = [
 ];
 
 export default function DashboardPage() {
+	const currentUser = useCurrentUser();
+	const isSupplier = currentUser?.role === "supplier";
+
+	const visibleSections = sections.filter((s) => {
+		if (isSupplier && s.href === "/vendors") {
+			return false;
+		}
+		return true;
+	});
+
 	return (
 		<section className="flex min-h-[calc(100svh-8rem)] w-full flex-col gap-6">
 			<header>
@@ -46,7 +57,7 @@ export default function DashboardPage() {
 			</header>
 
 			<div className="grid flex-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{sections.map(({ title, description, href, icon: Icon }) => (
+				{visibleSections.map(({ title, description, href, icon: Icon }) => (
 					<Link
 						key={href}
 						href={href}

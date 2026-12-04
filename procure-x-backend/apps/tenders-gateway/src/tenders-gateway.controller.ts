@@ -21,6 +21,7 @@ import { S3Service } from './common/s3/s3.service.js';
 import {
 	PublisherTenderCommand,
 	SealBidCommand,
+	CloseTenderCommand,
 	CreateTenderCommand,
 } from './tenders/commands/impl/tender.commands.js';
 import { CreateTenderDto } from './tenders/dto/create-tender.dto.js';
@@ -120,6 +121,20 @@ export class TendersGatewayController {
 	) {
 		return this.queryBus.execute(
 			new GetTenderBidsQuery(tenderId, user.sub, user.role),
+		);
+	}
+
+	// Officer seals/closes the tender (PUBLISHED -> SEALED).
+	// No more bids accepted after this point.
+	@Post(':id/close')
+	@Roles(UserRole.ProcurementOfficer, UserRole.Admin)
+	@HttpCode(HttpStatus.OK)
+	async closeTender(
+		@Param('id', ParseUUIDPipe) tenderId: string,
+		@CurrentUser() user: JwtPayload,
+	) {
+		return this.commandBus.execute(
+			new CloseTenderCommand(tenderId, user.sub),
 		);
 	}
 

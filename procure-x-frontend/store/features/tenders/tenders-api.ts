@@ -197,6 +197,18 @@ export const tendersApi = api.injectEndpoints({
 				{ type: "Bids", id: tenderId },
 			],
 		}),
+
+		// 7. Officer closes/seals the tender (PUBLISHED -> SEALED).
+		closeTender: builder.mutation<
+			{ tenderId: string; status: string },
+			string
+		>({
+			query: (tenderId) => ({
+				url: `tenders/${tenderId}/close`,
+				method: "POST",
+			}),
+			invalidatesTags: ["Tenders"],
+		}),
 	}),
 });
 
@@ -210,4 +222,5 @@ export const {
 	useSealBidMutation,
 	useGetTenderBillingQuery,
 	useGetTenderBidsQuery,
+	useCloseTenderMutation,
 } = tendersApi;

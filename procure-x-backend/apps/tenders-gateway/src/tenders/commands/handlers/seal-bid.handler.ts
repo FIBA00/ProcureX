@@ -14,7 +14,7 @@ import {
 	FinancialEnvelopeEntity,
 	TechnicalEnvelopeEntity,
 } from '../../entities/envelopes.entity.js';
-import { TenderEntity, TenderStatus } from '../../entities/tender.entity.js';
+import { TenderEntity } from '../../entities/tender.entity.js';
 import { SealBidCommand } from '../impl/tender.commands.js';
 
 @CommandHandler(SealBidCommand)
@@ -71,7 +71,7 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 				)
 				.digest('hex');
 
-			// 6. save base bid record
+			// 6. save base bid record (supplier's bid is SEALED, tender stays PUBLISHED)
 			const bid = manager.create(BidEntity, {
 				tenderId: { id: tenderId },
 				supplierId,
@@ -80,9 +80,8 @@ export class SealBidHandler implements ICommandHandler<SealBidCommand> {
 			});
 			const savedBid = await manager.save(BidEntity, bid);
 
-			// Transition tender to SEALED once a bid is submitted.
-			tender.status = TenderStatus.Sealed;
-			await manager.save(TenderEntity, tender);
+			// Tender stays PUBLISHED so other suppliers can still submit bids.
+			// Only the officer seals/closes the tender via a separate endpoint.
 
 			// 7. Envelope 1: Technical Proposal
 			const techEnvelope = manager.create(TechnicalEnvelopeEntity, {

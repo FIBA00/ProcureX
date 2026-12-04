@@ -14,6 +14,7 @@ import { tendersDatabaseOptions } from './database.config.js';
 import { TendersGatewayController } from './tenders-gateway.controller.js';
 import { TendersGatewayService } from './tenders-gateway.service.js';
 import { CreateTenderHandler } from './tenders/commands/handlers/create-tender.handler.js';
+import { CloseTenderHandler } from './tenders/commands/handlers/close-tender.handler.js';
 import { PublishTenderHandler } from './tenders/commands/handlers/publish-tender.handler.js';
 import { SealBidHandler } from './tenders/commands/handlers/seal-bid.handler.js';
 // ! Entity
@@ -88,6 +89,7 @@ import { NotificationsService } from './notifications/notifications.service.js';
 	controllers: [TendersGatewayController, NotificationsController, VendorsController],
 	providers: [
 		CreateTenderHandler,
+		CloseTenderHandler,
 		SealBidHandler,
 		PublishTenderHandler,
 		GetTenderBillingHandler,

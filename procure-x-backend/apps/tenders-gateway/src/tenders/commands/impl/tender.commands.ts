@@ -46,3 +46,17 @@ export class SealBidCommand extends Command<{
 		super();
 	}
 }
+
+// 4. Close Tender (Officer seals the tender: PUBLISHED -> SEALED,
+//   no more bids accepted after this point)
+export class CloseTenderCommand extends Command<{
+	tenderId: string;
+	officerId: string;
+}> {
+	constructor(
+		public readonly tenderId: string,
+		public readonly officerId: string,
+	) {
+		super();
+	}
+}
