@@ -170,40 +170,40 @@ export default function TenderDetailsPage({
 									{formatDate(tender.closingAt)}
 								</dd>
 							</div>
-							<div>
-								<dt className="text-sm text-muted-foreground">
-									Submitted bids
-								</dt>
-								<dd className="mt-1 font-medium">
-									{tender.totalBids}
-								</dd>
-							</div>
+							{isOfficer && (
+								<div>
+									<dt className="text-sm text-muted-foreground">
+										Submitted bids
+									</dt>
+									<dd className="mt-1 font-medium">
+										{tender.totalBids}
+									</dd>
+								</div>
+							)}
 						</dl>
 					</div>
 
 					{tender.status.toUpperCase() === "PUBLISHED" &&
-						!tender.expired && (
+						!tender.expired && !isOfficer && (
 							<div className="rounded-xl border bg-card p-5 sm:p-6">
 								<h2 className="text-base font-semibold mb-4">
 									Bid submissions
 								</h2>
-								{isOfficer ? (
-									<BidSubmissionVault tenderId={tender.id} />
-								) : tender.userHasBid ? (
+								{tender.userHasBid ? (
 									<div className="space-y-3">
 										<div className="rounded-md border border-green/50 bg-green/50 px-3 py-2 text-xs text-green">
 											You have already submitted a bid
 											for this tender.
 										</div>
 										<div className="flex flex-wrap items-center gap-2">
-												<Link
-													href={`/tenders/${tender.id}/bids`}
-													className={buttonVariants({
-														variant: "default",
-													})}
-												>
-													View my bids
-												</Link>
+											<Link
+												href={`/tenders/${tender.id}/bids`}
+												className={buttonVariants({
+													variant: "default",
+												})}
+											>
+												View my bids
+											</Link>
 											<Link
 												href={`/tenders/${tender.id}/billing`}
 												className={buttonVariants({

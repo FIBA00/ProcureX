@@ -32,6 +32,7 @@ export class GetTenderBidsHandler implements IQueryHandler<
 
 		return entities.map((bid) => ({
 			id: bid.id,
+			tenderId: bid.tenderId,
 			supplierId: bid.supplierId,
 			supplierName: null,
 			supplierEmail: null,

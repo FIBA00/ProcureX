@@ -4,6 +4,7 @@ import { UserRole } from '../../../auth/enums/user-roles.enum.js';
 
 export interface TenderBidListItem {
 	id: string;
+	tenderId: string;
 	supplierId: string;
 	supplierName: string | null;
 	supplierEmail: string | null;

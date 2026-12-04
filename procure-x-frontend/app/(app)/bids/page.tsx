@@ -174,7 +174,7 @@ export default function BidsPage() {
 										{bid.supplierName ?? "Supplier"}
 									</p>
 									<p className="mt-1 text-sm text-muted-foreground">
-										Tender #{bid.id}
+										Tender #{bid.tenderId}
 									</p>
 								</div>
 								<span className="shrink-0 font-semibold text-primary">
