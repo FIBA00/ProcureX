@@ -10,4 +10,4 @@ pnpm run start:dev
 ```
 
 Set local values in `.env`; start the shared PostgreSQL infrastructure from
-`procure-x-backend/compose.yaml` before using the API.
+`infrastructure/compose.yaml` before using the API.

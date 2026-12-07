@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-BACKEND_DIR="$ROOT_DIR/procure-x-backend"
+INFRA_DIR="$ROOT_DIR/infrastructure"
 SERVICE_DIRS=(
 	"$ROOT_DIR/auth-service"
 	"$ROOT_DIR/billing-service"
@@ -49,7 +49,7 @@ if [[ "$START_INFRA" == true ]]; then
 		exit 1
 	fi
 
-	for example in "$BACKEND_DIR"/compose-env/*.env.example; do
+	for example in "$INFRA_DIR"/compose-env/*.env.example; do
 		[[ -f "$example" ]] || continue
 		target="${example%.example}"
 		if [[ ! -f "$target" ]]; then
@@ -58,8 +58,8 @@ if [[ "$START_INFRA" == true ]]; then
 		fi
 	done
 
-	docker compose --project-directory "$BACKEND_DIR" \
-		-f "$BACKEND_DIR/compose.yaml" up -d
+	docker compose --project-directory "$INFRA_DIR" \
+		-f "$INFRA_DIR/compose.yaml" up -d
 fi
 
 for service_dir in "${SERVICE_DIRS[@]}"; do

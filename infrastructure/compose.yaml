@@ -1,3 +1,5 @@
+name: procure-x-backend
+
 services:
   tenders-db:
     image: postgres:17
