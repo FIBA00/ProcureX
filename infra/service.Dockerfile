@@ -1,6 +1,6 @@
-FROM node:27.0.0-alpha.0.0.0-alpine3.24 AS build
+FROM node:24-alpine AS build
 
-RUN corepack enable && corepack prepare pnpm@12.25.1 --activate
+RUN npm install --global pnpm@12.25.1
 
 WORKDIR /app
 
@@ -15,7 +15,7 @@ COPY ${SERVICE_DIR}/src ./src
 
 RUN pnpm run build && pnpm prune --prod
 
-FROM node:27.0.0-alpha.0.0.0-alpine3.24 AS runtime
+FROM node:24-alpine AS runtime
 
 ENV NODE_ENV=production
 WORKDIR /app

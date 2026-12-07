@@ -5,13 +5,15 @@ import { JwtModule } from '@nestjs/jwt';
 import type { JwtModuleOptions } from '@nestjs/jwt';
 import type { StringValue } from 'ms';
 
-// ! internal imports
-import { AuthService } from '../auth/auth.service.js';
-import { AuthController } from '../auth/auth.controller.js';
-import { JwtStrategy } from './strategies/jwt.strategy.js';
-import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthenticationService } from './application/authentication.service.js';
+import { SessionService } from './application/session.service.js';
+import { TokenService } from './application/token.service.js';
+import { UserAccountService } from './application/user-account.service.js';
 import { User } from './entities/user.entity.js';
+import { AuthController } from './auth.controller.js';
+import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { JwtStrategy } from './strategies/jwt.strategy.js';
 
 @Module({
 	imports: [
@@ -33,6 +35,13 @@ import { User } from './entities/user.entity.js';
 		}),
 	],
 	controllers: [AuthController],
-	providers: [AuthService, JwtStrategy, JwtAuthGuard],
+	providers: [
+		AuthenticationService,
+		SessionService,
+		TokenService,
+		UserAccountService,
+		JwtStrategy,
+		JwtAuthGuard,
+	],
 })
 export class AuthModule {}

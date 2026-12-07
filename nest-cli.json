@@ -16,6 +16,15 @@
         "tsConfigPath": "apps/main/tsconfig.app.json"
       }
     },
+    "supplier-service": {
+      "type": "application",
+      "root": "apps/supplier-service",
+      "entryFile": "main",
+      "sourceRoot": "apps/supplier-service/src",
+      "compilerOptions": {
+        "tsConfigPath": "apps/supplier-service/tsconfig.app.json"
+      }
+    },
     "tenders-gateway": {
       "type": "application",
       "root": "apps/tenders-gateway",

@@ -23,8 +23,8 @@ services:
       - ../auth-service/.env
     environment:
       AUTH_SERVICE_PORT: "3001"
-      TENDERS_DB_HOST: tenders-db
-      TENDERS_DB_PORT: "5432"
+      AUTH_DB_HOST: tenders-db
+      AUTH_DB_PORT: "5432"
     depends_on:
       tenders-db:
         condition: service_healthy

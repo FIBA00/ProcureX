@@ -1,7 +1,500 @@
+# ProcureX Code Examples
 
-# ProcureX End-to-End Architectural Walkthrough
+## Contents
 
+- [Create vendor service](#snippet-01-create-vendor-service)
+- [Install vendor service dependencies](#snippet-02-install-vendor-service-dependencies)
+- [Register vendor database and service in Compose](#snippet-03-register-vendor-database-and-service-in-compose)
+- [Start all services](#snippet-04-start-all-services)
+- [Start only the vendor service](#snippet-05-start-only-the-vendor-service)
+- [Run the vendor service with hot reload](#snippet-06-run-the-vendor-service-with-hot-reload)
+- [OIDC provider environment settings](#snippet-07-oidc-provider-environment-settings)
+- [Phase 1 architecture plan](#snippet-08-phase-1-architecture-plan)
+- [Scaffold the NestJS monorepo](#snippet-09-scaffold-the-nestjs-monorepo)
+- [Install monorepo dependencies](#snippet-10-install-monorepo-dependencies)
+- [Monorepo Compose stack](#snippet-11-monorepo-compose-stack)
+- [Start the monorepo infrastructure](#snippet-12-start-the-monorepo-infrastructure)
+- [Tender entity](#snippet-13-tender-entity)
+- [Bid entity](#snippet-14-bid-entity)
+- [Two-envelope entities](#snippet-15-two-envelope-entities)
+- [Transactional outbox entity](#snippet-16-transactional-outbox-entity)
+- [TypeORM CLI data source](#snippet-17-typeorm-cli-data-source)
+- [Migration scripts](#snippet-18-migration-scripts)
+- [Generate and run the baseline migration](#snippet-19-generate-and-run-the-baseline-migration)
+- [End-to-end architecture diagram](#snippet-20-end-to-end-architecture-diagram)
+- [Authentication folder structure](#snippet-21-authentication-folder-structure)
+- [Roles decorator](#snippet-22-roles-decorator)
+- [Public decorator](#snippet-23-public-decorator)
+- [Current user decorator](#snippet-24-current-user-decorator)
+- [JWT strategy](#snippet-25-jwt-strategy)
+- [JWT authentication guard](#snippet-26-jwt-authentication-guard)
+- [Roles guard](#snippet-27-roles-guard)
+- [Auth service](#snippet-28-auth-service)
+- [Auth controller](#snippet-29-auth-controller)
+- [Auth module](#snippet-30-auth-module)
+- [Register AuthModule](#snippet-31-register-authmodule)
+- [Apply guards to the controller](#snippet-32-apply-guards-to-the-controller)
+- [S3 storage service](#snippet-33-s3-storage-service)
+- [S3 environment variables](#snippet-34-s3-environment-variables)
+- [Supplier database schema](#snippet-35-supplier-database-schema)
+- [Supplier entity](#snippet-36-supplier-entity)
+- [Debarment record entity](#snippet-37-debarment-record-entity)
+- [Statutory checkpoints RPC controller](#snippet-38-statutory-checkpoints-rpc-controller)
+- [Check supplier eligibility before bid sealing](#snippet-39-check-supplier-eligibility-before-bid-sealing)
+- [Supplier registration form](#snippet-40-supplier-registration-form)
+- [Start services with the launcher](#snippet-41-start-services-with-the-launcher)
+- [Stop the Compose stack](#snippet-42-stop-the-compose-stack)
+- [Run the frontend locally](#snippet-43-run-the-frontend-locally)
+
+## Snippets
+
+### Snippet 01: Create vendor service
+```bash
+pnpm dlx @nestjs/cli new vendor-service --strict --package-manager pnpm --skip-git
+cd vendor-service
 ```
+
+### Snippet 02: Install vendor service dependencies
+```bash
+pnpm add @nestjs/typeorm typeorm pg class-validator class-transformer
+pnpm add -D @types/pg
+```
+
+### Snippet 03: Register vendor database and service in Compose
+```yaml
+  vendor-db:
+    image: postgres:17
+    env_file:
+      - ./compose-env/vendor-db.env
+    ports:
+      - "5434:5432"
+    volumes:
+      - vendor_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  vendor-service:
+    build:
+      context: ..
+      dockerfile: infra/service.Dockerfile
+      args:
+        SERVICE_DIR: vendor-service
+    env_file:
+      - ../vendor-service/.env
+    environment:
+      VENDOR_SERVICE_PORT: "3005"
+      VENDOR_DB_HOST: vendor-db
+      VENDOR_DB_PORT: "5432"
+    depends_on:
+      vendor-db:
+        condition: service_healthy
+    labels:
+      - traefik.enable=true
+      - "traefik.http.routers.vendors.rule=Path(`/api/v1/vendors`) || PathPrefix(`/api/v1/vendors/`)"
+      - traefik.http.routers.vendors.entrypoints=web
+      - traefik.http.services.vendors.loadbalancer.server.port=3005
+    restart: unless-stopped
+```
+
+### Snippet 04: Start all services
+```bash
+./start-all-services.sh
+```
+
+### Snippet 05: Start only the vendor service
+```bash
+docker compose up --build -d vendor-service
+```
+
+### Snippet 06: Run the vendor service with hot reload
+```bash
+cd vendor-service
+pnpm install --frozen-lockfile
+pnpm run start:dev
+```
+
+### Snippet 07: OIDC provider environment settings
+```env
+OIDC_ISSUER=https://identity.example.com/
+OIDC_AUDIENCE=procurex-api
+OIDC_JWKS_URI=https://identity.example.com/.well-known/jwks.json
+```
+
+### Snippet 08: Phase 1 architecture plan
+```text
+ 1. Scaffolding       2. Infrastructure       3. Shared Domain      4. TypeORM Migrations
+ ──────────────       ─────────────────       ────────────────      ─────────────────────
+ • NestJS Monorepo    • Docker Compose v2     • Status Enums        • DataSource Config
+ • 3 Service Apps     • Dual Postgres DBs     • Monetary Decimal    • Baseline Tables
+ • Strict TS & pnpm   • RabbitMQ with Mgt       & UTC Timestamps    • synchronize: false
+```
+
+### Snippet 09: Scaffold the NestJS monorepo
+```bash
+# 1. Scaffold root workspace using pnpm dlx (no global npm installation required)
+pnpm dlx @nestjs/cli new procurex --strict --package-manager pnpm --skip-git
+
+cd procurex
+
+# 2. Convert standard app to NestJS Monorepo and generate the 3 discrete services
+# (Nest CLI automatically reconfigures nest-cli.json into a monorepo multi-compiler)
+pnpm dlx @nestjs/cli generate app tenders-gateway
+pnpm dlx @nestjs/cli generate app notification-worker
+pnpm dlx @nestjs/cli generate app billing-service
+
+# 3. Clean up the default initial root app if generated, or keep tenders-gateway as root
+```
+
+### Snippet 10: Install monorepo dependencies
+```bash
+# Core architectural dependencies
+pnpm add @nestjs/typeorm typeorm pg @nestjs/cqrs @nestjs/microservices amqplib amqp-connection-manager @aws-sdk/client-s3 @aws-sdk/s3-request-presigner dotenv class-validator class-transformer
+
+# Modern development & TypeScript typing dependencies
+pnpm add -D @types/pg @types/amqplib ts-node typescript
+```
+
+### Snippet 11: Monorepo Compose stack
+```yaml
+# compose.yaml (Docker Compose v2 standard)
+services:
+  tenders-db:
+    image: postgres:16-alpine
+    container_name: procurex_tenders_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: tenders_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - tenders_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tenders_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  billing-db:
+    image: postgres:16-alpine
+    container_name: procurex_billing_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: billing_db
+    ports:
+      - "5433:5432" # Host port 5433 mapped to container 5432
+    volumes:
+      - billing_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d billing_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    container_name: procurex_rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"   # AMQP protocol
+      - "15672:15672" # Management Web UI (http://localhost:15672)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  tenders_pgdata:
+  billing_pgdata:
+  rabbitmq_data:
+```
+
+### Snippet 12: Start the monorepo infrastructure
+```bash
+docker compose up -d
+```
+
+### Snippet 13: Tender entity
+```typescript
+// apps/tenders-gateway/src/tenders/entities/tender.entity.ts
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  UpdateDateColumn,
+  Index,
+  VersionColumn,
+  OneToMany,
+} from 'typeorm';
+import { BidEntity } from './bid.entity.js';
+
+export enum TenderStatus {
+  Draft = 'DRAFT',
+  Published = 'PUBLISHED',
+  Closed = 'CLOSED',
+  TechOpened = 'TECH_OPENED',
+  FinOpened = 'FIN_OPENED',
+  Awarded = 'AWARDED',
+  Cancelled = 'CANCELLED',
+}
+
+@Entity({ name: 'tenders' })
+export class TenderEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 255 })
+  title: string;
+
+  @Index('idx_tenders_ref_number', { unique: true })
+  @Column({ type: 'varchar', length: 64, name: 'reference_number' })
+  referenceNumber: string;
+
+  // Exact 18-digit precision, 4 decimal places for currency safety
+  @Column({ type: 'numeric', precision: 18, scale: 4, name: 'estimated_budget' })
+  estimatedBudget: string;
+
+  @Column({
+    type: 'enum',
+    enum: TenderStatus,
+    default: TenderStatus.Draft,
+  })
+  status: TenderStatus;
+
+  // Statutory deadline: stored strictly as timestamptz in UTC
+  @Column({ type: 'timestamptz', name: 'closing_at' })
+  closingAt: Date;
+
+  @Column({ type: 'uuid', name: 'procurement_officer_id' })
+  procurementOfficerId: string;
+
+  // Optimistic locking version counter to prevent concurrent overwrite races
+  @VersionColumn()
+  version: number;
+
+  @OneToMany(() => BidEntity, (bid) => bid.tender)
+  bids: BidEntity[];
+
+  @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
+  createdAt: Date;
+
+  @UpdateDateColumn({ type: 'timestamptz', name: 'updated_at' })
+  updatedAt: Date;
+}
+```
+
+### Snippet 14: Bid entity
+```typescript
+// apps/tenders-gateway/src/tenders/entities/bid.entity.ts
+import {
+  Entity,
+  PrimaryGeneratedColumn,
+  Column,
+  CreateDateColumn,
+  ManyToOne,
+  JoinColumn,
+  Index,
+  Unique,
+} from 'typeorm';
+import { TenderEntity } from './tender.entity.js';
+
+export enum BidStatus {
+  Sealed = 'SEALED',
+  TechQualified = 'TECH_QUALIFIED',
+  TechDisqualified = 'TECH_DISQUALIFIED',
+  Awarded = 'AWARDED',
+}
+
+@Entity({ name: 'bids' })
+// Database-level constraint: Prevents duplicate bids for the same supplier on a tender
+@Unique('uq_tender_supplier', ['tenderId', 'supplierId'])
+export class BidEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'uuid', name: 'tender_id' })
+  tenderId: string;
+
+  @ManyToOne(() => TenderEntity, (tender) => tender.bids, { onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'tender_id' })
+  tender: TenderEntity;
+
+  @Index('idx_bids_supplier')
+  @Column({ type: 'uuid', name: 'supplier_id' })
+  supplierId: string;
+
+  @Column({
+    type: 'enum',
+    enum: BidStatus,
+    default: BidStatus.Sealed,
+  })
+  status: BidStatus;
+
+  // Technical Score recorded by committee (e.g. 82.50)
+  @Column({ type: 'numeric', precision: 5, scale: 2, nullable: true, name: 'tech_score' })
+  techScore?: string;
+
+  // Cryptographic receipt generated at submission
+  @Column({ type: 'varchar', length: 64, name: 'submission_hash' })
+  submissionHash: string;
+
+  @CreateDateColumn({ type: 'timestamptz', name: 'sealed_at' })
+  sealedAt: Date;
+}
+```
+
+### Snippet 15: Two-envelope entities
+```typescript
+// apps/tenders-gateway/src/tenders/entities/envelopes.entity.ts
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, Index } from 'typeorm';
+
+// Physical Table 1: Technical Proposal (Auditable during TECH_OPENED)
+@Entity({ name: 'technical_envelopes' })
+export class TechnicalEnvelopeEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Index({ unique: true })
+  @Column({ type: 'uuid', name: 'bid_id' })
+  bidId: string;
+
+  @Column({ type: 'varchar', length: 512, name: 's3_document_key' })
+  s3DocumentKey: string;
+
+  @Column({ type: 'varchar', length: 64, name: 'sha256_checksum' })
+  sha256Checksum: string;
+
+  @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
+  createdAt: Date;
+}
+
+// Physical Table 2: Financial Proposal (Sealed & Encrypted until FIN_OPENED)
+@Entity({ name: 'financial_envelopes' })
+export class FinancialEnvelopeEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Index({ unique: true })
+  @Column({ type: 'uuid', name: 'bid_id' })
+  bidId: string;
+
+  // Encrypted ciphertext: Prevents rogue DBAs from reading amounts
+  @Column({ type: 'text', name: 'encrypted_payload' })
+  encryptedPayload: string;
+
+  @Column({ type: 'boolean', default: false, name: 'is_decrypted' })
+  isDecrypted: boolean;
+
+  // Populated ONLY after formal statutory opening ceremony
+  @Column({ type: 'numeric', precision: 18, scale: 4, nullable: true, name: 'decrypted_amount' })
+  decryptedAmount?: string;
+
+  @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
+  createdAt: Date;
+}
+```
+
+### Snippet 16: Transactional outbox entity
+```typescript
+// apps/tenders-gateway/src/common/outbox/outbox.entity.ts
+import { Entity, PrimaryGeneratedColumn, Column, CreateDateColumn, Index } from 'typeorm';
+
+export enum OutboxStatus {
+  Pending = 'PENDING',
+  Published = 'PUBLISHED',
+  Failed = 'FAILED',
+}
+
+@Entity({ name: 'outbox_events' })
+export class OutboxEntity {
+  @PrimaryGeneratedColumn('uuid')
+  id: string;
+
+  @Column({ type: 'varchar', length: 128, name: 'aggregate_type' })
+  aggregateType: string;
+
+  @Column({ type: 'uuid', name: 'aggregate_id' })
+  aggregateId: string;
+
+  @Column({ type: 'varchar', length: 128, name: 'event_type' })
+  eventType: string;
+
+  @Column({ type: 'jsonb' })
+  payload: Record<string, any>;
+
+  @Index()
+  @Column({
+    type: 'enum',
+    enum: OutboxStatus,
+    default: OutboxStatus.Pending,
+  })
+  status: OutboxStatus;
+
+  @Column({ type: 'int', default: 0, name: 'retry_count' })
+  retryCount: number;
+
+  @CreateDateColumn({ type: 'timestamptz', name: 'created_at' })
+  createdAt: Date;
+}
+```
+
+### Snippet 17: TypeORM CLI data source
+```typescript
+// apps/tenders-gateway/src/data-source.ts
+import { DataSource } from 'typeorm';
+import { config } from 'dotenv';
+import { resolve } from 'node:path';
+
+config({ path: resolve(process.cwd(), '.env') });
+
+export const TendersDataSource = new DataSource({
+  type: 'postgres',
+  host: process.env.TENDERS_DB_HOST ?? 'localhost',
+  port: Number(process.env.TENDERS_DB_PORT ?? 5432),
+  username: process.env.TENDERS_DB_USER ?? 'postgres',
+  password: process.env.TENDERS_DB_PASSWORD ?? 'postgrespassword',
+  database: process.env.TENDERS_DB_NAME ?? 'tenders_db',
+  entities: ['apps/tenders-gateway/src/**/*.entity.ts'],
+  migrations: ['apps/tenders-gateway/src/migrations/*.ts'],
+  synchronize: false, // MANDATORY: Never true in enterprise setups
+  logging: true,
+});
+```
+
+### Snippet 18: Migration scripts
+```json
+{
+  "scripts": {
+    "typeorm": "typeorm --dataSource apps/tenders-gateway/src/data-source.ts",
+    "migration:generate": "typeorm migration:generate apps/tenders-gateway/src/migrations/BaselineProcureXSchema --dataSource apps/tenders-gateway/src/data-source.ts",
+    "migration:run": "typeorm migration:run --dataSource apps/tenders-gateway/src/data-source.ts",
+    "migration:revert": "typeorm migration:revert --dataSource apps/tenders-gateway/src/data-source.ts"
+  }
+}
+```
+
+### Snippet 19: Generate and run the baseline migration
+```bash
+# Generate the migration diff from your entities
+pnpm run migration:generate
+
+# Execute the migration inside tenders_db
+pnpm run migration:run
+```
+
+### Snippet 20: End-to-end architecture diagram
+```text
                       [ Client (Web / Mobile) ]
                                   │
                                   ▼ (1. JWT Auth Header + REST Payload)
@@ -35,132 +528,7 @@
                                       └────────────────────────┘
 ```
 
----
-
-## Layer 1: Authentication, Identity & Authorization
-
-Before any business logic runs, the system enforces identity boundaries using **JSON Web Tokens (JWT)** and **Claims-Based Role-Based Access Control (RBAC)**.
-
-### 1. Token Issuance & Claims
-* When a user registers or logs in, the authentication handler issues a digitally signed JWT.
-* The token payload contains immutable identity claims:
-  * **Subject (`sub`)**: The unique user ID.
-  * **Role (`role`)**: Explicitly assigned as **`PROCUREMENT_OFFICER`** (default for administrative/evaluation staff) or **`SUPPLIER`** (vendor submission account).
-  * **Organization ID (`orgId`)**: Links the user to a specific government agency or private vendor entity.
-
-### 2. Request Interception & Security Guards
-* Every HTTP request to the API Gateway carries the token in the `Authorization: Bearer <token>` header.
-* **Global Auth Guard**: Intercepts the request before it reaches any controller. It verifies the cryptographic signature, checks token expiration, and attaches the decoded user context to the request.
-* **Roles Guard**: Inspects the route metadata. If a route is decorated for `PROCUREMENT_OFFICER` (e.g., publishing a tender or creating a draft), any attempt by a `SUPPLIER` token is immediately rejected with an `HTTP 403 Forbidden` status.
-
----
-
-## Layer 2: Microservice Boundaries & Communication Topology
-
-ProcureX separates responsibilities into three autonomous services to isolate failure domains and scale resources asymmetrically:
-
-1. **`tenders-gateway` (API Gateway & Core Domain)**: The public-facing entry point. Handles HTTP REST routing, authentication, CQRS command dispatching, S3 URL signing, and the Transactional Outbox producer.
-2. **`billing-service` (Financial Ledger)**: An internal RPC microservice. It manages its own isolated database (`billing_db`) and exposes internal TCP endpoints for treasury checks and invoice tracking.
-3. **`notification-worker` (Event Consumer)**: An asynchronous background worker connected to RabbitMQ. It exposes no public HTTP ports, consuming events to send batch emails, log audit entries, and route failures to Dead Letter Queues (DLQ).
-
----
-
-## Layer 3: Step-by-Step Lifecycle (The Complete Journey)
-
-### Step 1: Requisition & Tender Creation (`DRAFT` State)
-1. A Procurement Officer opens the Planning module and submits a new solicitation requisition.
-2. The Gateway validates the officer's JWT role and dispatches a **Create Tender Command**.
-3. The system saves the tender in **`tenders_db`** with the initial status set to **`DRAFT`**. At this stage, the tender is purely internal—no events are emitted, and suppliers cannot see it.
-
----
-
-### Step 2: Tender Publication & Synchronous Escrow Gate (`PUBLISHED` State)
-1. The officer clicks **"Publish Tender"**.
-2. **Finite State Machine (FSM) Guard**: The system verifies that the tender is currently in `DRAFT` status and that the statutory closing deadline is set to a future UTC timestamp.
-3. **Synchronous Internal RPC Handshake (TCP)**:
-   * The Gateway calls `billing-service` over an internal TCP connection to verify budget availability.
-   * `billing-service` checks treasury reserves in `billing_db` and returns an approved **Escrow Reference Number**.
-4. **Atomic Local Transaction**:
-   * The Gateway updates the tender status from `DRAFT` to **`PUBLISHED`**.
-   * Within the **exact same PostgreSQL ACID transaction**, the Gateway writes a serialized event record (`tender.published`) into the local `outbox_events` table.
-   * *Why this matters*: Either both the status change and event record are saved, or neither is. This eliminates the "dual-write problem" where a database update succeeds but a network blip drops the message.
-
----
-
-### Step 3: Outbox Relay & Asynchronous Event Processing
-1. A background polling engine inside the Gateway scans the `outbox_events` table every 2 seconds for pending records.
-2. It picks up the `tender.published` event and emits it to the **RabbitMQ Topic Exchange**.
-3. Once the broker confirms receipt, the outbox record is marked as `PUBLISHED`.
-4. **`notification-worker`** consumes the message from `tenders_queue`:
-   * It logs the publication and simulates batch email invitations to all registered suppliers.
-   * **Manual Acknowledgments (`ACK / NACK`)**: The worker only sends an `ACK` to RabbitMQ *after* successful processing. If an unhandled exception occurs, it issues a `NACK`, routing the failed payload straight to `tenders_dlq` (Dead Letter Queue) for investigation.
-
----
-
-### Step 4: Direct-to-Cloud S3 Document Vaulting
-When a supplier prepares to submit a multi-megabyte technical PDF, routing large binary files through Node.js would consume server RAM and risk gateway timeouts. ProcureX uses a **Direct-to-Storage Pattern**:
-
-1. **Presigned URL Request**: The supplier's browser sends lightweight metadata (filename, MIME type, file size) to the Gateway.
-2. **Cryptographic Signing Authority**: The Gateway verifies the supplier's token and generates a short-lived (15-minute) **AWS S3 Presigned `PUT` URL** using AWS Signature V4.
-3. **Direct Binary Stream**: The supplier's browser streams the file directly to the private S3 bucket (`procurex-tender-vault`), completely bypassing the API Gateway.
-4. **Client-Side SHA-256 Checksum**: The browser computes a cryptographic hash of the document bytes before upload, storing it locally as a receipt.
-
----
-
-### Step 5: Two-Envelope Cryptographic Bid Sealing (`SEALED` State)
-1. The supplier calls the **Seal Bid** endpoint, passing the S3 file key, the SHA-256 checksum, and their encrypted financial offer.
-2. **Authoritative Server UTC Check**: The Gateway checks the current server time against `closing_at`. Only server UTC is trusted—client browser clocks are ignored.
-3. **Database Unique Constraint**: PostgreSQL enforces a composite unique constraint (`tender_id` + `supplier_id`), preventing a supplier from submitting multiple competing bids for the same tender via race conditions.
-4. **Physical Two-Envelope Separation**:
-   * **Technical Envelope**: Saved in `technical_envelopes` with the S3 key and SHA-256 checksum.
-   * **Financial Envelope**: Saved in `financial_envelopes` as encrypted ciphertext (`is_decrypted = false`). This ensures that even rogue database administrators cannot read financial bid prices prior to the formal opening ceremony.
-5. An event (`bid.sealed`) is written to the Outbox table for asynchronous audit processing.
-
----
-
-### Step 6: CQRS Read Stack & Materialized View Performance
-When users browse active solicitations or view analytics dashboards (`GET /tenders/analytics`):
-
-1. The query bypasses the transactional `tenders` and `bids` tables entirely.
-2. Instead, the QueryBus reads from **`tender_analytics_mv`**, an on-disk **PostgreSQL Materialized View** that pre-calculates and flattens tender titles, budgets, statuses, deadlines, and total bid counts.
-3. **Concurrent Background Refreshes**: A background scheduled task periodically executes `REFRESH MATERIALIZED VIEW CONCURRENTLY`. The `CONCURRENTLY` keyword uses a unique index to update the view without placing read-locks on the view, giving users sub-millisecond dashboard page loads even while heavy writes occur.
-
----
-
-### Step 7: Cross-Database Data Federation (`postgres_fdw`)
-When an auditor or officer views a tender's financial ledger (`GET /tenders/:id/billing`):
-
-1. The system needs to combine tender metadata from `tenders_db` (Port 5432) with invoice status records from `billing_db` (Port 5433).
-2. Rather than fetching datasets into Node.js memory and joining them with JavaScript `.map()` or `.filter()`, the Gateway relies on **PostgreSQL Foreign Data Wrapper (`postgres_fdw`)**.
-3. `tenders_db` treats the remote `invoices` table as a local foreign table (`foreign_invoices`).
-4. When the SQL query executes, the PostgreSQL query engine uses **Remote Predicate Pushdown** over the native wire protocol (`libpq`) to join, filter, and fetch only the required combined rows directly at the database layer.
-
----
-
-## Summary of Architectural Guarantees
-
-| Capability | How ProcureX Guarantees It |
-| :--- | :--- |
-| **Security & Identity** | Signed JWT claims validated at Gateway via NestJS Guards. |
-| **Budget Safety** | Synchronous TCP RPC check against `billing-service` before publication. |
-| **Reliable Messaging** | Transactional Outbox pattern (ACID unit) + RabbitMQ manual ACK / DLQ routing. |
-| **Infrastructure Scalability** | Direct-to-S3 uploads via Presigned URLs, keeping Node.js stateless and fast. |
-| **Legal Non-Repudiation** | Client-side SHA-256 document hashing and physical two-envelope encryption. |
-| **High Read Performance** | CQRS Read Stack querying concurrently refreshed PostgreSQL Materialized Views. |
-| **Zero In-Memory Joins** | `postgres_fdw` pushing cross-database joins down to the PostgreSQL engine. |
-
----
-
-
-Here is the complete walkthrough for setting up **Authentication with Passport JWT & Roles** in `tenders-gateway`, followed by the exact setup required for **Coolify / MinIO S3 integration**.
-
----
-
-# Part 1: Authentication Code Setup in `tenders-gateway`
-
-We keep authentication inside **`tenders-gateway`** (the API Gateway / BFF) so every incoming request is validated in-memory before reaching any controllers, CQRS command buses, or microservice RPC transports.
-
-### Folder Structure
+### Snippet 21: Authentication folder structure
 ```text
 apps/tenders-gateway/src/auth/
 ├── decorators/
@@ -177,11 +545,7 @@ apps/tenders-gateway/src/auth/
 └── auth.module.ts
 ```
 
----
-
-### Step 1: Enums & Decorators
-
-#### 1. Roles Decorator (`apps/tenders-gateway/src/auth/decorators/roles.decorator.ts`)
+### Snippet 22: Roles decorator
 ```typescript
 import { SetMetadata } from '@nestjs/common';
 
@@ -195,8 +559,7 @@ export const ROLES_KEY = 'roles';
 export const Roles = (...roles: UserRole[]) => SetMetadata(ROLES_KEY, roles);
 ```
 
-#### 2. Public Decorator (`apps/tenders-gateway/src/auth/decorators/public.decorator.ts`)
-Allows specific routes (like `/login`, `/register`, or public tender listings) to bypass JWT verification:
+### Snippet 23: Public decorator
 ```typescript
 import { SetMetadata } from '@nestjs/common';
 
@@ -204,8 +567,7 @@ export const IS_PUBLIC_KEY = 'isPublic';
 export const Public = () => SetMetadata(IS_PUBLIC_KEY, true);
 ```
 
-#### 3. Current User Decorator (`apps/tenders-gateway/src/auth/decorators/current-user.decorator.ts`)
-Injects the validated user payload directly into controller parameters:
+### Snippet 24: Current user decorator
 ```typescript
 import { createParamDecorator, ExecutionContext } from '@nestjs/common';
 import { UserRole } from './roles.decorator.js';
@@ -226,12 +588,7 @@ export const CurrentUser = createParamDecorator(
 );
 ```
 
----
-
-### Step 2: Passport Strategy & Security Guards
-
-#### 1. JWT Strategy (`apps/tenders-gateway/src/auth/strategies/jwt.strategy.ts`)
-Extracts and verifies the `Authorization: Bearer <token>` header:
+### Snippet 25: JWT strategy
 ```typescript
 import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
@@ -257,7 +614,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
 }
 ```
 
-#### 2. JWT Auth Guard (`apps/tenders-gateway/src/auth/guards/jwt-auth.guard.ts`)
+### Snippet 26: JWT authentication guard
 ```typescript
 import { Injectable, ExecutionContext } from '@nestjs/common';
 import { AuthGuard } from '@nestjs/passport';
@@ -283,8 +640,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
 }
 ```
 
-#### 3. Roles Guard (`apps/tenders-gateway/src/auth/guards/roles.guard.ts`)
-Enforces role boundaries (e.g., preventing Suppliers from publishing tenders):
+### Snippet 27: Roles guard
 ```typescript
 import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -324,11 +680,7 @@ export class RolesGuard implements CanActivate {
 }
 ```
 
----
-
-### Step 3: Auth Service, Controller, and Module
-
-#### 1. Auth Service (`apps/tenders-gateway/src/auth/auth.service.ts`)
+### Snippet 28: Auth service
 ```typescript
 import { Injectable } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -361,7 +713,7 @@ export class AuthService {
 }
 ```
 
-#### 2. Auth Controller (`apps/tenders-gateway/src/auth/auth.controller.ts`)
+### Snippet 29: Auth controller
 ```typescript
 import { Controller, Post, Body, HttpCode, HttpStatus } from '@nestjs/common';
 import { AuthService } from './auth.service.js';
@@ -381,7 +733,7 @@ export class AuthController {
 }
 ```
 
-#### 3. Auth Module (`apps/tenders-gateway/src/auth/auth.module.ts`)
+### Snippet 30: Auth module
 ```typescript
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
@@ -407,12 +759,7 @@ import { RolesGuard } from './guards/roles.guard.js';
 export class AuthModule {}
 ```
 
----
-
-### Step 4: Register Auth in `tenders-gateway.module.ts` and `tenders-gateway.controller.ts`
-
-Import `AuthModule` into `tenders-gateway.module.ts` and apply the guards globally to the controller:
-
+### Snippet 31: Register AuthModule
 ```typescript
 // apps/tenders-gateway/src/tenders-gateway.module.ts
 import { Module } from '@nestjs/common';
@@ -430,6 +777,7 @@ import { AuthModule } from './auth/auth.module.js';
 export class TendersGatewayModule {}
 ```
 
+### Snippet 32: Apply guards to the controller
 ```typescript
 // apps/tenders-gateway/src/tenders-gateway.controller.ts
 import { Controller, Post, Get, Param, Body, UseGuards, HttpCode, HttpStatus } from '@nestjs/common';
@@ -472,17 +820,7 @@ export class TendersGatewayController {
 }
 ```
 
----
-
-# Part 2: Did We Set Up S3 for Coolify / MinIO?
-
-We wrote the AWS S3 SDK integration (`S3Service`), but to run self-hosted S3 on **Coolify** (via MinIO or Rust-S3/Garage), we need to configure two specific parameters in `S3Service`:
-
-1. **`endpoint`**: Points the AWS SDK to your Coolify MinIO instance URL (e.g., `[suspicious link removed]` or `http://localhost:9000`).
-2. **`forcePathStyle: true`**: Mandatory for self-hosted MinIO/S3 so requests use `http://endpoint/bucket/key` instead of `http://bucket.endpoint/key` (which breaks on custom domains without wildcard DNS).
-
-### Updated `apps/tenders-gateway/src/common/s3/s3.service.ts` (Coolify & AWS Compatible)
-
+### Snippet 33: S3 storage service
 ```typescript
 // apps/tenders-gateway/src/common/s3/s3.service.ts
 import { Injectable, Logger, BadRequestException } from '@nestjs/common';
@@ -562,10 +900,7 @@ export class S3Service {
 }
 ```
 
-### Environment Variables for Coolify / Local MinIO (`.env`)
-
-Add these variables to your `.env` file or Coolify service configuration:
-
+### Snippet 34: S3 environment variables
 ```env
 # AWS / Coolify S3 Credentials
 AWS_S3_BUCKET_NAME=procurex-tender-vault
@@ -576,16 +911,8 @@ AWS_SECRET_ACCESS_KEY=minioadmin
 AWS_S3_ENDPOINT=http://localhost:9000
 ```
 
-
-Here is the complete **`supplier-registry-service`** entity schema and architecture setup, detailing how supplier profiles, tax/license validity, debarment blacklists, and preference classifications are modeled, stored, and integrated across the 3 statutory checkpoints.
-
----
-
-### 1. Database Schema & TypeORM Entities (`supplier_db`)
-
-The `supplier-registry-service` owns its isolated database (**`supplier_db`**). It consists of three primary tables:
-
-```
+### Snippet 35: Supplier database schema
+```text
 ┌─────────────────────────────────┐       ┌─────────────────────────────────┐
 │           suppliers             │       │        debarment_records        │
 ├─────────────────────────────────┤       ├─────────────────────────────────┤
@@ -600,10 +927,7 @@ The `supplier-registry-service` owns its isolated database (**`supplier_db`**). 
 └─────────────────────────────────┘
 ```
 
----
-
-#### A. Supplier Entity (`apps/supplier-service/src/entities/supplier.entity.ts`)
-
+### Snippet 36: Supplier entity
 ```typescript
 // apps/supplier-service/src/entities/supplier.entity.ts
 import {
@@ -680,10 +1004,7 @@ export class SupplierEntity {
 }
 ```
 
----
-
-#### B. Debarment / Blacklist Record Entity (`apps/supplier-service/src/entities/debarment-record.entity.ts`)
-
+### Snippet 37: Debarment record entity
 ```typescript
 // apps/supplier-service/src/entities/debarment-record.entity.ts
 import {
@@ -730,16 +1051,7 @@ export class DebarmentRecordEntity {
 }
 ```
 
----
-
-### 2. The 3 Statutory Checkpoints RPC Controller (`apps/supplier-service/src/supplier.controller.ts`)
-
-Public procurement directives mandate that supplier eligibility **must be re-verified at 3 distinct checkpoints**:
-
-1. **Checkpoint 1 (Registration)**: Validates TIN format, trade license expiration, and initial non-debarment status.
-2. **Checkpoint 2 (Bid Sealing)**: Verifies active clearance at the exact moment a supplier calls `POST /tenders/:id/bids/seal`.
-3. **Checkpoint 3 (Pre-Award Standstill)**: Re-verifies winner eligibility before contract signing to catch mid-tender blacklisting.
-
+### Snippet 38: Statutory checkpoints RPC controller
 ```typescript
 // apps/supplier-service/src/supplier.controller.ts
 import { Controller, Logger } from '@nestjs/common';
@@ -844,12 +1156,7 @@ export class SupplierController {
 }
 ```
 
----
-
-### 3. Integrating Supplier Eligibility in `SealBidHandler` (`tenders-gateway`)
-
-Before saving the technical/financial envelopes in `tenders-gateway`, the `SealBidHandler` calls `supplier-registry-service` over TCP RPC:
-
+### Snippet 39: Check supplier eligibility before bid sealing
 ```typescript
 // Inside SealBidHandler.execute():
 
@@ -869,12 +1176,7 @@ if (!supplierCheck?.isEligible) {
 }
 ```
 
----
-
-### 4. Updated Frontend Registration Form (`components/register-form.tsx`)
-
-To capture company metadata during supplier onboarding, expand the registration form to accept **TIN Number** and **Trade License Number**:
-
+### Snippet 40: Supplier registration form
 ```tsx
 // components/register-form.tsx
 'use client';
@@ -1021,77 +1323,20 @@ export function RegisterForm() {
 }
 ```
 
----
-
-### Summary of Supplier Domain Architecture
-
-1. **Terminology**: Vendor and Supplier are identical in e-procurement; **Supplier** is the legal statutory term.
-2. **Database Separation**: `supplier_db` isolates company profiles, TIN numbers, trade licenses, tax clearance status, and debarment/blacklist records.
-3. **Multi-Checkpoint Enforcement**: Before any bid is sealed or contract awarded, `tenders-gateway` verifies eligibility over TCP RPC to ensure blacklisted or tax-expired suppliers cannot submit proposals.
-
----
-
-## Local Docker, Services, and UI Hosts
-
-The backend runs as four independently packaged services. Traefik is the HTTP
-entry point; SeaweedFS provides independent S3-compatible object storage.
-
-### Start the backend and Docker infrastructure
-
-From the repository root, run:
-
+### Snippet 41: Start services with the launcher
 ```bash
 ./start-all-services.sh
 ```
 
-This requires Docker Engine and Docker Compose. The script creates missing
-service and infrastructure `.env` files from their `.env.example` files,
-without overwriting existing configuration, then builds and starts the Compose
-stack in `infra/compose.yaml`. Press `Ctrl+C` to stop the stack. To stop the
-containers separately while preserving database and object-storage volumes:
-
+### Snippet 42: Stop the Compose stack
 ```bash
 docker compose --env-file infra/compose-env/seaweedfs.env \
   -f infra/compose.yaml down
 ```
 
-Database migrations are not run automatically. Apply the auth service's user
-migrations before the tender migration that creates the vendor foreign key.
-
-### Start the frontend
-
-The Next.js UI is not part of the backend Compose stack. In another terminal:
-
+### Snippet 43: Run the frontend locally
 ```bash
 cd procure-x-frontend
 pnpm install --frozen-lockfile
 pnpm dev
 ```
-
-Set `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1` in
-`procure-x-frontend/.env.local`. Open the UI at
-[`http://localhost:3000`](http://localhost:3000).
-
-### Service endpoints and browser-accessible UIs
-
-| Host or URL | Purpose |
-|---|---|
-| `http://localhost:3000` | ProcureX frontend (start separately) |
-| `http://localhost:8000/api/v1` | Traefik API base URL for the frontend |
-| `/api/v1/auth/...` | Auth service routes through Traefik |
-| `/api/v1/tenders/...` and `/api/v1/vendors/...` | Tenders service routes through Traefik |
-| `/api/v1/notifications/...` | Notification service routes through Traefik |
-| `http://localhost:9333` | SeaweedFS master UI/API |
-| `http://localhost:8333` | SeaweedFS S3 API endpoint |
-| `http://localhost:15672` | RabbitMQ management UI (default local login: `guest` / `guest`) |
-
-Auth, tenders, and notification HTTP services are accessed through Traefik;
-their container ports are not published directly. Billing listens on TCP
-port `3002` for internal service-to-service requests and has no browser UI.
-PostgreSQL is available on host ports `5432` (tenders/auth database) and
-`5433` (billing database). The Traefik dashboard is not enabled.
-
-SeaweedFS stores data in the persistent `seaweedfs_data` Docker volume. Its
-development access credentials and bucket names are configured under
-`infra/compose-env/`; replace the example credentials before exposing the
-stack outside a trusted local development environment.

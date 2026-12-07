@@ -32,9 +32,9 @@ containers, with:
 ./start-all-services.sh
 ```
 
-The script creates ignored local `.env` files from the checked-in examples
-without overwriting existing configuration. Press `Ctrl+C` to stop the stack.
-To stop containers while keeping persisted data, run:
+Make sure Docker is running. The script creates a local `.env` file from its
+example if one is missing, then starts the services. Press `Ctrl+C` to stop
+them. To remove the containers but keep saved database and file data, run:
 
 ```bash
 docker compose --env-file infra/compose-env/seaweedfs.env \
@@ -43,7 +43,9 @@ docker compose --env-file infra/compose-env/seaweedfs.env \
 
 Apply the auth service's user migrations before the tender migration that
 creates the vendor foreign key. Migrations are not run automatically at
-startup.
+startup. Auth and tenders currently use the same PostgreSQL database because
+the vendor table has a foreign key to auth users; replacing that cross-service
+foreign key is required before separating their databases.
 
 The frontend is started separately:
 

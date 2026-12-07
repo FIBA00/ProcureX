@@ -13,7 +13,9 @@ import {
 	ForbiddenException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AuthService } from './auth.service.js';
+import { AuthenticationService } from './application/authentication.service.js';
+import { SessionService } from './application/session.service.js';
+import { UserAccountService } from './application/user-account.service.js';
 import { SignUpDto } from './dto/signup.dto.js';
 import { UpdateAuthDto } from './dto/update-auth.dto.js';
 import { LoginDto } from './dto/login.dto.js';
@@ -30,7 +32,11 @@ import {
 @Controller({ path: 'auth', version: '1' })
 @UseGuards(JwtAuthGuard)
 export class AuthController {
-	constructor(private readonly auth: AuthService) {}
+	constructor(
+		private readonly authentication: AuthenticationService,
+		private readonly sessions: SessionService,
+		private readonly users: UserAccountService,
+	) {}
 
 	@Public()
 	@Post('signup')
@@ -40,7 +46,7 @@ export class AuthController {
 		@Res({ passthrough: true }) res: Response,
 	) {
 		const { accessToken, refreshToken, userId, email, name, role } =
-			await this.auth.signup(dto);
+			await this.authentication.signup(dto);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, refreshToken);
 		return { accessToken, user: { userId, email, name, role } };
@@ -54,7 +60,7 @@ export class AuthController {
 		@Res({ passthrough: true }) res: Response,
 	) {
 		const { accessToken, refreshToken, userId, email, name, role } =
-			await this.auth.login(dto.email, dto.password);
+			await this.authentication.login(dto.email, dto.password);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, refreshToken);
 		return { accessToken, user: { userId, email, name, role } };
@@ -75,7 +81,7 @@ export class AuthController {
 			email,
 			name,
 			role,
-		} = await this.auth.refresh(refreshToken);
+		} = await this.sessions.refresh(refreshToken);
 		setAuthCookie(res, accessToken);
 		setRefreshCookie(res, nextRefreshToken);
 		return { accessToken, user: { userId, email, name, role } };
@@ -89,7 +95,7 @@ export class AuthController {
 		@Res({ passthrough: true }) res: Response,
 	) {
 		const refreshToken = req.cookies?.refresh_token as string | undefined;
-		await this.auth.logout(refreshToken);
+		await this.sessions.logout(refreshToken);
 		clearAuthCookies(res);
 		return { message: 'Logged out successfully' };
 	}
@@ -99,7 +105,7 @@ export class AuthController {
 	async me(@CurrentUser() user: JwtPayload) {
 		return {
 			message: 'User retrieved successfully',
-			user: await this.auth.getProfile(user?.sub),
+			user: await this.users.getProfile(user?.sub),
 		};
 	}
 
@@ -114,7 +120,7 @@ export class AuthController {
 				'You are not authorized to update this profile.',
 			);
 		}
-		return this.auth.updateProfile(id, updateAuthDto);
+		return this.users.updateProfile(id, updateAuthDto);
 	}
 
 	@Delete(':id')
@@ -124,6 +130,6 @@ export class AuthController {
 				'You are not authorized to delete this account.',
 			);
 		}
-		return this.auth.deleteAccount(id);
+		return this.users.deleteAccount(id);
 	}
 }
