@@ -1,0 +1,8 @@
+.git
+**/.git
+**/node_modules
+**/dist
+**/.env
+**/.env.*
+procure-x-frontend
+infra/compose-env/*.env

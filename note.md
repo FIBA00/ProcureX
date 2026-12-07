@@ -1028,3 +1028,70 @@ export function RegisterForm() {
 1. **Terminology**: Vendor and Supplier are identical in e-procurement; **Supplier** is the legal statutory term.
 2. **Database Separation**: `supplier_db` isolates company profiles, TIN numbers, trade licenses, tax clearance status, and debarment/blacklist records.
 3. **Multi-Checkpoint Enforcement**: Before any bid is sealed or contract awarded, `tenders-gateway` verifies eligibility over TCP RPC to ensure blacklisted or tax-expired suppliers cannot submit proposals.
+
+---
+
+## Local Docker, Services, and UI Hosts
+
+The backend runs as four independently packaged services. Traefik is the HTTP
+entry point; SeaweedFS provides independent S3-compatible object storage.
+
+### Start the backend and Docker infrastructure
+
+From the repository root, run:
+
+```bash
+./start-all-services.sh
+```
+
+This requires Docker Engine and Docker Compose. The script creates missing
+service and infrastructure `.env` files from their `.env.example` files,
+without overwriting existing configuration, then builds and starts the Compose
+stack in `infra/compose.yaml`. Press `Ctrl+C` to stop the stack. To stop the
+containers separately while preserving database and object-storage volumes:
+
+```bash
+docker compose --env-file infra/compose-env/seaweedfs.env \
+  -f infra/compose.yaml down
+```
+
+Database migrations are not run automatically. Apply the auth service's user
+migrations before the tender migration that creates the vendor foreign key.
+
+### Start the frontend
+
+The Next.js UI is not part of the backend Compose stack. In another terminal:
+
+```bash
+cd procure-x-frontend
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+Set `NEXT_PUBLIC_API_URL=http://localhost:8000/api/v1` in
+`procure-x-frontend/.env.local`. Open the UI at
+[`http://localhost:3000`](http://localhost:3000).
+
+### Service endpoints and browser-accessible UIs
+
+| Host or URL | Purpose |
+|---|---|
+| `http://localhost:3000` | ProcureX frontend (start separately) |
+| `http://localhost:8000/api/v1` | Traefik API base URL for the frontend |
+| `/api/v1/auth/...` | Auth service routes through Traefik |
+| `/api/v1/tenders/...` and `/api/v1/vendors/...` | Tenders service routes through Traefik |
+| `/api/v1/notifications/...` | Notification service routes through Traefik |
+| `http://localhost:9333` | SeaweedFS master UI/API |
+| `http://localhost:8333` | SeaweedFS S3 API endpoint |
+| `http://localhost:15672` | RabbitMQ management UI (default local login: `guest` / `guest`) |
+
+Auth, tenders, and notification HTTP services are accessed through Traefik;
+their container ports are not published directly. Billing listens on TCP
+port `3002` for internal service-to-service requests and has no browser UI.
+PostgreSQL is available on host ports `5432` (tenders/auth database) and
+`5433` (billing database). The Traefik dashboard is not enabled.
+
+SeaweedFS stores data in the persistent `seaweedfs_data` Docker volume. Its
+development access credentials and bucket names are configured under
+`infra/compose-env/`; replace the example credentials before exposing the
+stack outside a trusted local development environment.

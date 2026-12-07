@@ -11,4 +11,6 @@ pnpm run start:dev
 
 Set the database, billing, RabbitMQ, JWT, and S3 values in `.env`. Apply the
 auth service's user migrations before the tender migration that creates the
-vendor foreign key.
+vendor foreign key. In the Compose setup, S3-compatible object storage is
+provided separately and the `procurex-tender-documents` bucket is initialized
+for direct browser uploads.
