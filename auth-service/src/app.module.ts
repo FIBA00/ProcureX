@@ -3,7 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { AuthModule } from './auth/auth.module.js';
-import { authDatabaseOptions} from './database.config.js';
+import { authDatabaseOptions } from './database/database.config.js';
 
 @Module({
 	imports: [
@@ -15,4 +15,4 @@ import { authDatabaseOptions} from './database.config.js';
 		AuthModule,
 	],
 })
-export class AuthServiceModule {}
+export class AppModule {}

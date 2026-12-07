@@ -1,17 +1,36 @@
 import 'dotenv/config';
-import { Logger, VersioningType } from '@nestjs/common';
+import {
+	Logger,
+	UnprocessableEntityException,
+	ValidationPipe,
+	VersioningType,
+} from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import morgan from 'morgan';
+import toFieldErrors from './common/utils/error-flatten.js';
 
-import { configureApp } from './app.setup.js';
-import { AuthServiceModule } from './auth-service.module.js';
-
+import { AppModule } from './app.module.js';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 async function bootstrap() {
-	const app = await NestFactory.create(AuthServiceModule);
-	configureApp(app);
+	const app = await NestFactory.create(AppModule);
 	app.use(cookieParser());
 	app.use(morgan('dev'));
+	app.setGlobalPrefix('api');
+	app.useGlobalPipes(
+		new ValidationPipe({
+			whitelist: true,
+			forbidNonWhitelisted: true,
+			transform: true,
+			exceptionFactory: (errors) =>
+				new UnprocessableEntityException({
+					code: 'VALIDATION_FAILED',
+					message: 'Please correct the highlighted field(s)',
+					fieldErrors: toFieldErrors(errors),
+				}),
+		}),
+	);
+	app.useGlobalFilters(new HttpExceptionFilter());
 	app.enableCors({
 		origin: [
 			'http://localhost:3000',

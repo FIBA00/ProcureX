@@ -1,5 +1,7 @@
 name: procure-x-backend
 
+# env_file values are passed into each container; environment entries below
+# override them or supply settings that only apply inside the Compose network.
 services:
   traefik:
     image: traefik:v3.7
@@ -21,10 +23,7 @@ services:
         SERVICE_DIR: auth-service
     env_file:
       - ../auth-service/.env
-    environment:
-      AUTH_SERVICE_PORT: "3001"
-      AUTH_DB_HOST: tenders-db
-      AUTH_DB_PORT: "5432"
+   
     depends_on:
       tenders-db:
         condition: service_healthy
@@ -44,7 +43,6 @@ services:
     env_file:
       - ../billing-service/.env
     environment:
-      BILLING_SERVICE_PORT: "3002"
       BILLING_DB_MIGRATION_HOST: billing-db
       BILLING_DB_MIGRATION_PORT: "5432"
       S3_ENDPOINT: http://seaweedfs:8333
@@ -67,7 +65,6 @@ services:
     env_file:
       - ../notification-service/.env
     environment:
-      NOTIFICATION_SERVICE_PORT: "3004"
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
     depends_on:
       rabbitmq:
@@ -88,14 +85,10 @@ services:
     env_file:
       - ../tenders-service/.env
     environment:
-      TENDERS_SERVICE_PORT: "3003"
       TENDERS_DB_HOST: tenders-db
-      TENDERS_DB_PORT: "5432"
       BILLING_SERVICE_HOST: billing-service
       RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
-      S3_ENDPOINT: http://localhost:8333
-      S3_BUCKET_NAME: procurex-tender-documents
-      AWS_S3_BUCKET_NAME: procurex-tender-documents
+      S3_ENDPOINT: http://seaweedfs:8333
       AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-procurex-dev-key}
       AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-procurex-dev-secret}
     depends_on:

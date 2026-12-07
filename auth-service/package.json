@@ -18,11 +18,11 @@
 		"test:watch": "vitest",
 		"test:cov": "vitest run --coverage",
 		"test:debug": "vitest --inspect-brk --no-file-parallelism",
-		"typeorm": "typeorm-ts-node-esm --dataSource src/data-source.ts",
+		"typeorm": "typeorm-ts-node-esm --dataSource src/database/data-source.ts",
 		"migration:create": "typeorm-ts-node-esm migration:create",
-		"migration:generate": "typeorm-ts-node-esm migration:generate --dataSource src/data-source.ts",
-		"migration:run": "typeorm-ts-node-esm migration:run --dataSource src/data-source.ts",
-		"migration:revert": "typeorm-ts-node-esm migration:revert --dataSource src/data-source.ts"
+		"migration:generate": "typeorm-ts-node-esm migration:generate --dataSource src/database/data-source.ts",
+		"migration:run": "typeorm-ts-node-esm migration:run --dataSource src/database/data-source.ts",
+		"migration:revert": "typeorm-ts-node-esm migration:revert --dataSource src/database/data-source.ts"
 	},
 	"dependencies": {
 		"@nestjs/common": "^12.6.3",
