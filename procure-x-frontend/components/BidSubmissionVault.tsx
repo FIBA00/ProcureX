@@ -34,6 +34,26 @@ async function createSha256(file: File) {
 	).join("");
 }
 
+async function encryptAmount(amount: string) {
+	const encoder = new TextEncoder();
+	const data = encoder.encode(amount);
+	const key = await crypto.subtle.generateKey(
+		{ name: "AES-GCM", length: 256 },
+		true,
+		["encrypt"],
+	);
+	const iv = crypto.getRandomValues(new Uint8Array(12));
+	const ciphertext = await crypto.subtle.encrypt(
+		{ name: "AES-GCM", iv },
+		key,
+		data,
+	);
+	const combined = new Uint8Array(iv.length + ciphertext.byteLength);
+	combined.set(iv);
+	combined.set(new Uint8Array(ciphertext), iv.length);
+	return btoa(String.fromCharCode(...combined));
+}
+
 interface BidSubmissionVaultProps {
 	tenderId: string;
 }
@@ -43,12 +63,12 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 	const isSupplier = currentUser?.role === "supplier";
 
 	const [showForm, setShowForm] = useState(false);
-	const [file, setFile] = useState<File | null>(null);
-	const [encryptedFinancial, setEncryptedFinancial] = useState("");
-	const [validationError, setValidationError] = useState<string | null>(null);
-	const [isUploading, setIsUploading] = useState(false);
-	const [getPresignedUrl] = useGetPresignedUrlMutation();
-	const [sealBid] = useSealBidMutation();
+const [file, setFile] = useState<File | null>(null);
+const [bidAmount, setBidAmount] = useState("");
+const [validationError, setValidationError] = useState<string | null>(null);
+const [isUploading, setIsUploading] = useState(false);
+const [getPresignedUrl] = useGetPresignedUrlMutation();
+const [sealBid] = useSealBidMutation();
 
 	const { data: bids, isLoading, isError } = useGetTenderBidsQuery(tenderId);
 
@@ -72,10 +92,13 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 			setValidationError("The document must be 50 MB or smaller.");
 			return;
 		}
-		if (!encryptedFinancial.trim()) {
-			setValidationError(
-				"Provide the encrypted financial payload before submitting.",
-			);
+		if (!bidAmount.trim()) {
+			setValidationError("Enter the bid amount before submitting.");
+			return;
+		}
+		const amountNum = Number(bidAmount);
+		if (!Number.isFinite(amountNum) || amountNum <= 0) {
+			setValidationError("Enter a valid positive bid amount.");
 			return;
 		}
 
@@ -84,6 +107,7 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 
 		try {
 			const checksum = await createSha256(file);
+			const encryptedPayload = await encryptAmount(bidAmount.trim());
 			const signedUpload = await getPresignedUrl({
 				tenderId,
 				filename: file.name,
@@ -106,12 +130,12 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 				tenderId,
 				s3Key: signedUpload.fileKey,
 				checksum,
-				encryptedFinancial: encryptedFinancial.trim(),
+				encryptedFinancial: encryptedPayload,
 			}).unwrap();
 
 			toast.success("Bid submitted successfully.", { id: toastId });
 			setFile(null);
-			setEncryptedFinancial("");
+			setBidAmount("");
 			setShowForm(false);
 		} catch (error) {
 			const message =
@@ -186,27 +210,28 @@ export function BidSubmissionVault({ tenderId }: BidSubmissionVaultProps) {
 
 					<div className="space-y-2">
 						<label
-							htmlFor="encrypted-financial"
+							htmlFor="bid-amount"
 							className="text-sm font-medium"
 						>
-							Encrypted financial payload
+							Bid amount
 						</label>
-						<textarea
-							id="encrypted-financial"
-							className="min-h-28 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/25 disabled:cursor-not-allowed disabled:opacity-60"
-							value={encryptedFinancial}
+						<Input
+							id="bid-amount"
+							type="number"
+							min="0"
+							step="0.01"
+							value={bidAmount}
 							onChange={(event) => {
-								setEncryptedFinancial(event.currentTarget.value);
+								setBidAmount(event.currentTarget.value);
 								setValidationError(null);
 							}}
-							placeholder="Paste ciphertext from the approved encryption tool"
 							disabled={isUploading}
+							placeholder="0.00"
 							required
 						/>
 						<p className="text-xs text-muted-foreground">
-							Enter ciphertext created by your approved encryption
-							tool. Do not enter plaintext financial details; this
-							page does not encrypt them.
+							Enter your bid amount. It will be encrypted
+							client-side before submission.
 						</p>
 					</div>
 

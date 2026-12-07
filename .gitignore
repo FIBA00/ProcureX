@@ -7,7 +7,9 @@ node_modules/
 .pdf
 # C extensions
 *.so
-
+.agents/
+.claude/
+.
 # Distribution / packaging
 .Python
 build/
@@ -152,6 +154,7 @@ activemq-data/
 # Environments
 .env
 .env.local
+infrastructure/compose-env/*.env
 
 .envrc
 .venv

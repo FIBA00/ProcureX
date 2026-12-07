@@ -1,0 +1,154 @@
+# client.http
+# ==============================================================================
+# ProcureX E-Procurement Platform - REST Client Test Suite (client.http)
+# ==============================================================================
+
+@baseUrl = http://localhost:8000/api/v1
+
+# Core demo order: 1.1 once, then 1.2 -> 1.3 -> 2.1 -> 3.1 -> 3.2 -> 3.3.
+# Send each request and wait for its response before continuing; response
+# variables resolve only after the named request succeeds. Skip 1.4-1.6 for demo.
+# For each new demo run, create a fresh tender; do not reuse an already-published one.
+# Demo-only shortcut: the officer token is used as the bidder because supplier
+# onboarding is not implemented. Do not treat this role setup as production-ready.
+
+### 0. Healthcheck / Gateway Root
+GET {{baseUrl}}/tenders
+Accept: application/json
+
+### ==============================================================================
+### SECTION 1: AUTHENTICATION (Procurement Officers only — suppliers come later)
+### ==============================================================================
+
+### 1.1 Sign up a new officer — role is always server-set, never client-supplied
+# Run once only; skip this request on later demo runs.
+# @name signup
+POST {{baseUrl}}/auth/signup
+Content-Type: application/json
+
+{
+  "name": "Abel Tesfaye",
+  "email": "abel.officer@perago.test",
+  "password": "ChangeMe123!",
+  "confirmPassword": "ChangeMe123!"
+}
+
+### 1.2 Log in
+# @name login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "johnsnow@gmail.com",
+  "password": "1234fraol"
+}
+
+### 1.3 Create a draft tender — ID is reused by later requests
+# @name createTender
+POST {{baseUrl}}/tenders
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "title": "Office equipment procurement {{$guid}}",
+  "referenceNumber": "REF-{{$guid}}",
+  "estimatedBudget": "120000.0000",
+  "closingAt": "2099-12-31T23:59:59.000Z"
+}
+
+### 1.4 Get current user — happy path
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### 1.5 Update own profile — happy path
+PATCH {{baseUrl}}/auth/{{login.response.body.$.user.userId}}
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{ "name": "Abel T." }
+
+### 1.6 Update someone else's profile — sad path, must return 403
+PATCH {{baseUrl}}/auth/00000000-0000-0000-0000-000000000099
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{ "name": "Should Fail" }
+
+### 1.8 Delete own account — destructive, run manually after all other requests
+# DELETE {{baseUrl}}/auth/{{login.response.body.$.user.userId}}
+# Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### ==============================================================================
+### SECTION 2: TENDER LIFECYCLE & CQRS WRITE STACK
+### ==============================================================================
+
+### 2.1 Publish Tender (DRAFT -> PUBLISHED)
+# Run only after 1.2 login and 1.3 createTender have succeeded.
+# Run once only. A successful publish changes the state; retries return HTTP 409.
+# @name publishTender
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/publish
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{}
+
+### ==============================================================================
+### SECTION 3: BID SUBMISSION (PRESIGNED S3 UPLOAD + SEAL)
+### ==============================================================================
+
+### 3.1 Request pre-signed S3 upload URL
+# Run after publishTender has succeeded.
+# @name getPresignedUrl
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/documents/presigned-url
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{ "filename": "technical_architecture_proposal.pdf", "contentType": "application/pdf", "filesize": 1577 }
+
+### 3.2 Upload file directly to S3/MinIO (expect HTTP 200 before sealing)
+PUT {{getPresignedUrl.response.body.$.uploadUrl}}
+Content-Type: application/pdf
+
+< ./sample_proposal.pdf
+
+### 3.3 Seal Bid — officer-permitted for demo; supplier auth is not implemented
+# @name sealBid
+POST {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/bids/seal
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+{
+  "s3Key": "{{getPresignedUrl.response.body.$.fileKey}}",
+  "checksum": "1886ae42609e8a2827c23c2b73c117f42afe2eafbf0418170271744bb57361f6",
+  "encryptedFinancial": "U2FsdGVkX1+vupppZksvRf5pq5g5XjFRIipRkw++0KqwETdFJabe+cqJODTVvaOxDeJBvsqnoc0wtPnWDNgEQg=="
+}
+
+### ==============================================================================
+### SECTION 4: CQRS READ STACK (MATERIALIZED VIEWS)
+### ==============================================================================
+
+### 4.1 Fetch Tender Analytics
+GET {{baseUrl}}/tenders/analytics
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+
+### 4.2 Filter by status
+GET {{baseUrl}}/tenders/analytics?status=PUBLISHED
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+
+### ==============================================================================
+### SECTION 5: DATABASE FEDERATION (POSTGRES FDW)
+### ==============================================================================
+
+### 5.1 Cross-database query
+GET {{baseUrl}}/tenders/{{createTender.response.body.$.id}}/billing
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Accept: application/json
+
+### 5.2 Refresh access token — run after protected requests if testing refresh
+# @name refresh
+POST {{baseUrl}}/auth/refresh
+
+### 5.3 Log out — run last
+POST {{baseUrl}}/auth/logout
